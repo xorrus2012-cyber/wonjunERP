@@ -5493,9 +5493,17 @@ function bulkOrderStatus(){
  if(!refs.length){alert('상태를 변경할 품목을 선택해 주세요.');return;}
  window.wjSelectedShipmentRefsV176=refs;
  ensureBulkStatusModalV54();
- const statuses=['접수 완료','출고 대기','출고 완료','취소'].filter(st=>refs.every(x=>v187CanSetStatus(x,st)));
+ const statuses=['주문 완료','접수 완료','생산 중','출고 대기','출고 중','출고 완료','취소'];
+ const current=new Set(refs.map(({o,it})=>v187Status(o,it)));
  document.getElementById('bulkStatusCountV54').textContent=`선택한 ${refs.length}개 품목 · 다음 단계 또는 취소를 선택해 주세요.`;
- document.getElementById('bulkStatusOptionsV54').innerHTML=statuses.map(st=>`<label class="bulk-status-option-v54"><input type="radio" name="bulkStatusChoiceV54" value="${st}"><span class="bulk-status-option-label-v54">${orderStatusBadgeV54(st)}</span></label>`).join('')||'<p>변경할 수 있는 상태가 없습니다.</p>';
+ document.getElementById('bulkStatusOptionsV54').innerHTML=statuses.map(status=>{
+  const enabled=currentUser==='admin'&&refs.every(ref=>v187CanSetStatus(ref,status));
+  let hint='';
+  if(current.has(status))hint=current.size===1?'현재 상태':'일부 품목의 현재 상태';
+  else if(status==='생산 중')hint='작업지시서 발행';
+  else if(status==='출고 중')hint='출고전표 출력';
+  return `<label class="bulk-status-option-v54"><input type="radio" name="bulkStatusChoiceV54" value="${status}" ${enabled?'':'disabled'}><span class="bulk-status-option-label-v54">${orderStatusBadgeV54(status)}</span>${hint?`<small>${hint}</small>`:''}</label>`;
+ }).join('');
  document.getElementById('bulkStatusModalV54').classList.add('show');
 }
 
@@ -6454,5 +6462,20 @@ body {font-size:var(--erp-body-text)}
 }
 @media(max-width:600px){
   #modalBg:has(#addCartBoxType) .order-option-modal-grid {padding:12px}
+}
+</style>
+
+<style id="v190-bulk-status">
+#bulkStatusModalV54 .bulk-status-dialog-v54 {
+  display:flex;
+  flex-direction:column;
+  max-height:calc(100dvh - 40px);
+}
+#bulkStatusModalV54 .bulk-status-head-v54,
+#bulkStatusModalV54 .bulk-status-foot-v54 {flex-shrink:0}
+#bulkStatusOptionsV54 {overflow-y:auto}
+#bulkStatusOptionsV54 .bulk-status-option-v54:has(input:disabled) {
+  background:#f8fafc;
+  cursor:default;
 }
 </style>
