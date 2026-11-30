@@ -3532,12 +3532,12 @@ function showWorkInstructionPreflightV165(refs){
   card.append(heading,desc,label,textarea,hint,actions);actions.append(cancel,go);overlay.append(card);document.body.append(overlay);textarea.focus();
  });
 }
-async function issueWorkInstructionV148(keys){
+async function issueWorkInstructionV148(keys,onPreviewOpen){
  const keySet=new Set(keys||[]),refs=[];orders.forEach(o=>(o.items||[]).forEach((it,i)=>{const key=getWJOrderItemKeyV148(o,it,i);if(keySet.has(key))refs.push({o,it,index:i,key})}));
  if(!refs.length){alert('작업지시서를 발행할 품목을 선택해 주세요.');return}
  if(refs.some(x=>!x.it.rowId)){alert('선택한 품목 중 개별 저장 ID가 없는 항목이 있습니다. Supabase order_items 데이터를 먼저 확인해야 합니다.');return}
  if(currentUser!=='admin'||refs.some(x=>v187Status(x.o,x.it)!=='접수 완료')){alert('작업지시서는 접수 완료 품목만 발행할 수 있습니다.');return;}
- if(!confirm(`선택한 ${refs.length}개 품목의 작업지시서를 최초 발행하시겠습니까?\n발행이 저장되면 해당 품목은 '생산 중'으로 변경됩니다.`))return;
+ if(!confirm(`선택한 ${refs.length}개 품목의 작업지시서 발행을 바로 진행하시겠습니까?\n미리보기에서 발행하면 해당 품목은 '생산 중'으로 변경됩니다.`))return;
  try{
    const managerInstruction='';
    const esc=escapeHtmlV8;
@@ -3588,6 +3588,7 @@ async function issueWorkInstructionV148(keys){
    const modal=document.createElement('div');modal.id='wjWorkPreviewModalV165';modal.style.cssText='position:fixed;inset:0;z-index:2147483500;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:18px';
    modal.innerHTML=`<div style="width:min(1400px,98vw);height:min(94vh,1000px);background:#f1f5f9;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.3)"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid #e2e8f0"><div><b style="font-size:16px">작업지시서 미리보기</b><div style="font-size:12px;color:#64748b;margin-top:3px">자동 입력된 내용도 클릭해서 수정할 수 있습니다. 변경 내용은 이번 출력에만 적용됩니다.</div></div><div style="display:flex;gap:8px"><button type="button" id="wjWorkPreviewCloseV165" class="small-btn">닫기</button><button type="button" id="wjWorkPreviewPrintV165" class="small-btn" style="background:#1d4ed8;color:#fff;border-color:#1d4ed8">인쇄 / PDF 저장</button></div></div><iframe title="작업지시서 미리보기" id="wjWorkPreviewFrameV165" style="border:0;flex:1;width:100%;background:#fff"></iframe></div>`;
    document.body.append(modal);const frame=modal.querySelector('#wjWorkPreviewFrameV165');frame.onload=()=>v186EnableWorkEditing(frame);frame.srcdoc=printDocHtml;
+   onPreviewOpen?.();
    modal.querySelector('#wjWorkPreviewCloseV165').onclick=()=>modal.remove();modal.querySelector('#wjWorkPreviewPrintV165').onclick=async()=>{
     const btn=modal.querySelector('#wjWorkPreviewPrintV165');btn.disabled=true;
     try{if(!modal.dataset.committed){await v187CheckServerStatus(refs,'접수 완료');const result=await supabaseERP.rpc('wj_issue_work_v186',{p_ids:refs.map(x=>String(x.it.rowId))});if(result.error)throw result.error;modal.dataset.committed='1';await loadOrdersFromSupabase();renderAdminOrders();renderClientOrders();}frame.contentWindow.focus();frame.contentWindow.print();modal.remove();}
@@ -5456,6 +5457,10 @@ function v187CanSetStatus(ref,status){
  if(status==='취소')return !['취소','주문 취소','취소됨'].includes(current);
  return ({'주문 완료':'접수 완료','생산 중':'출고 대기','출고 중':'출고 완료'})[current]===status;
 }
+function v191CanSelectStatus(ref,status){
+ const prior=({'생산 중':'접수 완료','출고 중':'출고 대기'})[status];
+ return prior?Boolean(ref.it.rowId)&&v187Status(ref.o,ref.it)===prior:v187CanSetStatus(ref,status);
+}
 async function v187CheckServerStatus(refs,expected){
  if(currentUser!=='admin'||!supabaseERP||refs.some(x=>!x.it.rowId))throw new Error('관리자 연결과 품목 ID를 확인해 주세요.');
  const ids=refs.map(x=>String(x.it.rowId));
@@ -5471,7 +5476,17 @@ async function applyBulkStatusV54(){
  if(!choice){alert('변경할 상태를 선택해 주세요.');return;}
  const refs=window.wjSelectedShipmentRefsV176||selectedOrderItemRefsV176();
  if(!refs.length){alert('변경할 품목을 다시 선택해 주세요.');return;}
- if(currentUser!=='admin'||refs.some(x=>!v187CanSetStatus(x,choice.value))){alert('선택한 품목은 해당 상태로 변경할 수 없습니다.');return;}
+ if(currentUser!=='admin'||choice.disabled||refs.some(x=>!v191CanSelectStatus(x,choice.value))){alert('선택한 품목은 해당 상태로 변경할 수 없습니다.');return;}
+ if(choice.value==='생산 중'||choice.value==='출고 중'){
+  const save=document.querySelector('#bulkStatusModalV54 .bulk-status-foot-v54 .btn.primary');
+  if(save?.disabled)return;
+  if(save)save.disabled=true;
+  try{
+   if(choice.value==='생산 중')await issueWorkInstructionV148(refs.map(x=>x.key),closeBulkStatusModalV54);
+   else openShipmentSlipForSelectedV171(refs,closeBulkStatusModalV54);
+  }finally{if(save)save.disabled=false;}
+  return;
+ }
  if(choice.value==='출고 대기'){
   if(!confirm(`선택한 ${refs.length}개 품목을 출고 대기로 변경합니다. 배송정보를 입력하시겠습니까?`))return;
   closeBulkStatusModalV54();await openShipReadyModalV176(refs);return;
@@ -5497,7 +5512,7 @@ function bulkOrderStatus(){
  const current=new Set(refs.map(({o,it})=>v187Status(o,it)));
  document.getElementById('bulkStatusCountV54').textContent=`선택한 ${refs.length}개 품목 · 다음 단계 또는 취소를 선택해 주세요.`;
  document.getElementById('bulkStatusOptionsV54').innerHTML=statuses.map(status=>{
-  const enabled=currentUser==='admin'&&refs.every(ref=>v187CanSetStatus(ref,status));
+  const enabled=currentUser==='admin'&&refs.every(ref=>v191CanSelectStatus(ref,status));
   let hint='';
   if(current.has(status))hint=current.size===1?'현재 상태':'일부 품목의 현재 상태';
   else if(status==='생산 중')hint='작업지시서 발행';
@@ -5507,8 +5522,7 @@ function bulkOrderStatus(){
  document.getElementById('bulkStatusModalV54').classList.add('show');
 }
 
-function openShipmentSlipForSelectedV171(){
- const refs=selectedOrderItemRefsV176();
+function openShipmentSlipForSelectedV171(refs=selectedOrderItemRefsV176(),onPreviewOpen){
  if(!refs.length){alert('출고전표를 발행할 품목을 선택해 주세요.');return;}
  if(refs.some(x=>!x.it.rowId)){alert('개별 품목 ID가 없는 품목이 선택되어 있습니다.');return;}
  if(currentUser!=='admin'||refs.some(x=>v187Status(x.o,x.it)!=='출고 대기')){alert('출고전표는 출고 대기 품목만 출력할 수 있습니다.');return;}
@@ -5517,9 +5531,10 @@ function openShipmentSlipForSelectedV171(){
   return !m || (m==='택배'&&(!x.it.shippingCarrier||!x.it.trackingNumber)) || (m==='용차'&&(!x.it.driverName||!x.it.driverPhone));
  });
  if(missing.length){alert('선택한 품목의 출고 정보가 부족합니다. 주문 상세에서 배송정보를 먼저 저장해 주세요.');return;}
- if(!confirm(`선택한 ${refs.length}개 품목의 출고전표를 발행하시겠습니까? 출력 시 출고 중으로 변경됩니다.`))return;
+ if(!confirm(`선택한 ${refs.length}개 품목의 출고전표 출력을 바로 진행하시겠습니까?\n미리보기에서 출력하면 해당 품목은 출고 중으로 변경됩니다.`))return;
  const w=window.open('','_blank');
  if(!w){alert('팝업이 차단되었습니다. 팝업을 허용한 뒤 다시 시도해 주세요.');return;}
+ onPreviewOpen?.();
  printShipmentSlipsV176(refs,w);
 }
 async function printShipmentSlipsV176(refs,w){
