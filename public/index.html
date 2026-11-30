@@ -1206,7 +1206,7 @@ body{font-size:14px}
             <div class="order-filter-actions"><button type="button" class="small-btn order-filter-search" onclick="applyOrderFiltersV76()">검색</button><button type="button" class="small-btn order-filter-reset" onclick="clearOrderFilters()">필터 초기화</button></div>
           </div>
         </div>
-<div class="bulk-v6"><button class="small-btn" onclick="bulkOrderStatus()">상태 변경</button><button class="small-btn doc-btn" onclick="issueSelectedWorkInstructionsV148()">작업지시서 발행</button><button class="small-btn" onclick="openShipmentSlipForSelectedV171()">출고전표 출력</button><button class="small-btn" style="border-color:#fecaca;color:#b91c1c" onclick="deleteSelectedOrdersV70()">주문 삭제</button><button class="small-btn" onclick="downloadOrderExcelV71(false)">EXCEL</button><span id="orderResultV6" class="result-v6"></span></div>
+<div class="bulk-v6"><button class="small-btn" onclick="bulkOrderStatus()">상태 변경</button><button class="small-btn doc-btn" onclick="issueSelectedWorkInstructionsV148()">작업지시서 발행</button><button class="small-btn" onclick="openShipmentSlipForSelectedV171()">출고전표 출력</button><button type="button" class="small-btn" onclick="openShipmentSupplierSettingsV192(this)">공급자 정보 설정</button><button class="small-btn" style="border-color:#fecaca;color:#b91c1c" onclick="deleteSelectedOrdersV70()">주문 삭제</button><button class="small-btn" onclick="downloadOrderExcelV71(false)">EXCEL</button><span id="orderResultV6" class="result-v6"></span></div>
         <div class="card table-wrap"><table class="admin-order-aligned-table"><thead><tr><th class="order-head-check"><input id="adminOrderSelectAll" class="order-check-v6" type="checkbox" aria-label="전체 선택" title="전체 선택" onchange="toggleAllOrders(this.checked)"></th><th>발주번호</th><th class="v188-align-text">거래처</th><th>접수일</th><th>상태</th><th class="v187-shipping-cell">출고수단</th><th class="v188-align-text">품명</th><th>규격</th><th class="v188-align-number">총 박스 수량</th><th>포장단위</th><th>박스 종류</th><th>도장표기</th><th>파렛트</th><th>지관</th><th class="v188-align-number">금액</th><th>출고예정일</th><th>작업지시서 발행일</th><th>상세</th></tr></thead><tbody id="adminOrderRows"></tbody></table></div>
 <div id="adminOrderPagination" aria-label="주문 목록 페이지 이동"></div>
       </section>
@@ -6364,34 +6364,105 @@ document.addEventListener('DOMContentLoaded',()=>{v186InitTabs();setInterval(sho
 </script>
 <style id="v186-ui-style">[hidden]{display:none!important}.v186-tabs{display:flex;gap:8px;margin:0 0 18px;border-bottom:1px solid #dbe3ee;padding-bottom:10px}.v186-tabs button{padding:12px 24px;border:1px solid #dbe3ee;background:#fff;border-radius:9px;font-weight:800;color:#64748b;cursor:pointer}.v186-tabs button.active{color:#fff;background:#2563eb;border-color:#2563eb}.v186-actions{display:flex;gap:7px;justify-content:center;white-space:nowrap}.v186-actions .small-btn{min-width:58px}.danger{color:#b91c1c!important}.v186-quote-search{display:grid;grid-template-columns:minmax(230px,1fr) 190px auto;gap:14px;align-items:end}.v186-quote-search select{width:100%;height:40px;border:1px solid #cbd5e1;border-radius:8px;padding:8px}.client-order-filter-grid{grid-template-columns:minmax(200px,1fr) minmax(230px,1fr) minmax(230px,1fr)!important}.client-order-filter-grid>.order-filter-actions{grid-column:1/-1;justify-content:flex-end}@media(max-width:1000px){.client-order-filter-grid{grid-template-columns:1fr!important}.v186-quote-search{grid-template-columns:1fr}.v186-tabs button{flex:1;padding:12px 10px}}</style>
 <script id="v186-shipment-print">
+const shipmentSupplierFieldsV192=[
+ ['name','공급자 상호','text',80],['bizNo','사업자등록번호','text',24],
+ ['phone','전화번호','tel',32],['address','공급자 주소','text',180],
+ ['warehouse','출하창고','text',60]
+];
+const shipmentSupplierTypeV192='shipment_supplier_v192';
+function cachedShipmentSupplierV192(){
+ let saved={},showPrice;
+ try{
+  saved=JSON.parse(localStorage.getItem('wonjun_shipment_supplier_v192')||localStorage.getItem('wonjun_supplier_print_v186')||'{}')||{};
+  showPrice=localStorage.getItem('wonjun_shipment_show_price_v192');
+ }catch(_){}
+ return {
+  name:saved.name??'주식회사 원준커머스',bizNo:saved.bizNo??'',phone:saved.phone??'',
+  address:saved.address??'',warehouse:saved.warehouse??'본사창고',
+  showPrice:showPrice===null||showPrice===undefined?saved.showPrice!==false:showPrice==='true'
+ };
+}
+async function getShipmentSupplierRowV192(){
+ if(currentUser!=='admin'||!supabaseERP||!supabaseSyncReady)throw new Error('관리자 서버 연결을 확인해 주세요.');
+ const {data,error}=await supabaseERP.from('order_option_settings').select('option_name')
+  .eq('option_type',shipmentSupplierTypeV192).limit(1).maybeSingle();
+ if(error)throw error;
+ return data;
+}
+async function loadShipmentSupplierV192(){
+ const cached=cachedShipmentSupplierV192();
+ try{
+  const row=await getShipmentSupplierRowV192();
+  if(!row)return cached;
+  const saved=JSON.parse(row.option_name);
+  const fields=Object.fromEntries(shipmentSupplierFieldsV192.filter(([key])=>typeof saved[key]==='string').map(([key])=>[key,saved[key]]));
+  try{localStorage.setItem('wonjun_shipment_supplier_v192',JSON.stringify(fields));}catch(_){}
+  return {...cached,...fields};
+ }catch(error){
+  console.warn('공급자 기본 정보 조회 실패',error);
+  return cached;
+ }
+}
+async function openShipmentSupplierSettingsV192(button){
+ if(currentUser!=='admin'||button.disabled)return;
+ button.disabled=true;
+ try{
+  const info=await loadShipmentSupplierV192();
+  if(currentUser!=='admin')return;
+  const title=document.getElementById('modalTitle'),body=document.getElementById('modalBody');
+  title.textContent='출고전표 공급자 정보 설정';
+  body.innerHTML=`<div class="form-grid">${shipmentSupplierFieldsV192.map(([key,label,type,max])=>`<div class="field ${key==='address'?'full':''}"><label for="supplier192_${key}">${label}</label><input id="supplier192_${key}" type="${type}" maxlength="${max}" value="${escapeHtmlV8(info[key]||'')}"></div>`).join('')}</div>`;
+  const save=document.getElementById('modalSave');
+  save.style.display='';save.textContent='저장';
+  save.onclick=async()=>{
+   if(save.disabled)return;
+   const fields=Object.fromEntries(shipmentSupplierFieldsV192.map(([key])=>[key,document.getElementById('supplier192_'+key).value.trim()]));
+   if(!fields.name){alert('공급자 상호를 입력해 주세요.');return;}
+   save.disabled=true;
+   try{
+    const existing=await getShipmentSupplierRowV192();
+    const option_name=JSON.stringify(fields);
+    const table=supabaseERP.from('order_option_settings');
+    const query=existing?table.update({option_name}).eq('option_type',shipmentSupplierTypeV192):table.insert({option_type:shipmentSupplierTypeV192,option_name,sort_order:0});
+    const {data,error}=await query.select('option_name');
+    if(error||!data?.length)throw error||new Error('저장된 설정을 확인할 수 없습니다.');
+    try{localStorage.setItem('wonjun_shipment_supplier_v192',option_name);}catch(_){}
+    closeModal();alert('출고전표 공급자 정보를 저장했습니다.');
+   }catch(error){alert('공급자 정보 저장 실패: '+(error.message||error));}
+   finally{save.disabled=false;}
+  };
+  document.getElementById('modalCancel').textContent='취소';
+  document.getElementById('modalBg').classList.add('show');
+ }finally{button.disabled=false;}
+}
 function v186ShipmentHtml(refs,info={}){
  const esc=escapeHtmlV8,groups=new Map();refs.forEach(x=>{const key=String(x.o.no);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(x);});
- const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'}),field=(key,value)=>`<span data-provider186="${key}">${esc(value||'')}</span>`;
+ const date=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
  const half=(no,items,copy,pageIndex)=>{
  const order=items[0].o,qty=items.reduce((sum,x)=>sum+Number(x.it.qty||0),0);
  const rows=Array.from({length:6},(_,i)=>{const x=items[i];return x?`<tr><td class="item-title" contenteditable="true">${esc(x.it.name||'-')}<small>${esc(x.it.spec||'')}${x.it.packagingOptionName?' · '+esc(x.it.packagingOptionName):''}</small></td><td contenteditable="true">${Number(x.it.qty||0).toLocaleString()}박스</td><td class="unit-price right" contenteditable="true">${Number(x.it.unit||0).toLocaleString('ko-KR',{maximumFractionDigits:2})}</td></tr>`:'<tr><td>&nbsp;</td><td></td><td class="unit-price"></td></tr>';}).join('');
- return `<section class="slip-half"><div class="copy-label">${copy}${pageIndex>1?' · '+pageIndex+'페이지':''}</div><div class="slip-top"><div class="receiver-block"><h1>출고증</h1><div class="receiver" contenteditable="true">${esc(order.client||order.clientName||'-')} 귀하</div></div><table class="provider"><colgroup><col style="width:7%"><col style="width:25%"><col style="width:32%"><col style="width:11%"><col style="width:25%"></colgroup><tr><th rowspan="4" class="vertical">공급자</th><th>일련번호</th><td contenteditable="true">${esc(no)}</td><th>TEL</th><td>${field('phone',info.phone)}</td></tr><tr><th>사업자등록번호</th><td>${field('bizNo',info.bizNo)}</td><th>성명</th><td>${field('owner',info.owner)}</td></tr><tr><th>상호</th><td colspan="3">${field('name',info.name||'주식회사 원준커머스')}</td></tr><tr><th>주소</th><td colspan="3">${field('address',info.address)}</td></tr></table></div>
- <table class="delivery"><tr><th>출하창고</th><td>${field('warehouse',info.warehouse||'본사창고')}</td><th>출하일</th><td contenteditable="true">${esc(date)}</td></tr><tr><th>납품지주소</th><td colspan="3" contenteditable="true">${esc([order.deliveryAddressName,order.deliveryAddress].filter(Boolean).join(' ')||'-')}</td></tr></table>
+ return `<section class="slip-half"><div class="copy-label">${copy}${pageIndex>1?' · '+pageIndex+'페이지':''}</div><div class="slip-top"><div class="receiver-block"><h1>출고증</h1><div class="receiver" contenteditable="true">${esc(order.client||order.clientName||'-')} 귀하</div></div><table class="provider"><colgroup><col style="width:7%"><col style="width:25%"><col style="width:32%"><col style="width:11%"><col style="width:25%"></colgroup><tr><th rowspan="4" class="vertical">공급자</th><th>일련번호</th><td contenteditable="true">${esc(no)}</td><th>TEL</th><td>${esc(info.phone||'')}</td></tr><tr><th>사업자등록번호</th><td>${esc(info.bizNo||'')}</td><th>담당자 성명</th><td contenteditable="true" aria-label="담당자 성명"></td></tr><tr><th>상호</th><td colspan="3">${esc(info.name??'주식회사 원준커머스')}</td></tr><tr><th>주소</th><td colspan="3">${esc(info.address||'')}</td></tr></table></div>
+ <table class="delivery"><tr><th>출하창고</th><td>${esc(info.warehouse??'본사창고')}</td><th>출하일</th><td contenteditable="true">${esc(date)}</td></tr><tr><th>납품지주소</th><td colspan="3" contenteditable="true">${esc([order.deliveryAddressName,order.deliveryAddress].filter(Boolean).join(' ')||'-')}</td></tr></table>
  <table class="goods"><colgroup><col><col style="width:23%"><col class="unit-price" style="width:25%"></colgroup><thead><tr><th>품목명[규격명]</th><th>수량(단위포함)</th><th class="unit-price">출고단가</th></tr></thead><tbody>${rows}</tbody></table>
- <table class="receipt"><tr><th>수량</th><td class="right" contenteditable="true">${qty.toLocaleString()}박스</td><th>인수</th><td class="sign" contenteditable="true">인</td></tr></table></section>`;
+ <table class="shipment-signatures"><thead><tr><th>총 수량</th><th>출고 담당 서명</th><th>기사 서명</th><th>인수처 서명</th></tr></thead><tbody><tr><td class="signature-total" contenteditable="true">${qty.toLocaleString()}박스</td><td></td><td></td><td></td></tr></tbody></table></section>`;
  };
  let pages='';for(const [no,list] of groups){for(let offset=0;offset<list.length;offset+=6){const items=list.slice(offset,offset+6),index=offset/6+1;pages+=`<main class="slip-page">${half(no,items,'공급자용',index)}<div class="cut-line">절 취 선</div>${half(no,items,'공급받는자용',index)}</main>`;}}
- const controls=[['name','공급자 상호',info.name||'주식회사 원준커머스'],['bizNo','사업자등록번호',info.bizNo],['owner','대표자 성명',info.owner],['phone','TEL',info.phone],['address','공급자 주소',info.address],['warehouse','출하창고',info.warehouse||'본사창고']].map(([id,label,value])=>`<label>${label}<input data-setting186="${id}" value="${esc(value||'')}" placeholder="직접 입력"></label>`).join('');
  return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>출고전표</title><style>
- @page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;color:#111;font-family:'Malgun Gothic','Noto Sans CJK KR',Arial,sans-serif;background:#e5e7eb}.slip-page{position:relative;width:192mm;height:280mm;max-height:280mm;background:#fff;margin:12px auto;display:block;break-after:page;page-break-after:always}.slip-page:last-child{break-after:auto;page-break-after:auto}.slip-half{position:absolute;left:0;right:0;top:0;height:136mm;padding:2mm 0;display:block}.slip-half:last-child{top:143mm}.copy-label{text-align:right;font-size:11px;font-weight:bold;margin-bottom:1mm}.slip-top{display:grid;grid-template-columns:34% 65%;gap:1%;height:35mm;margin-bottom:2mm}.receiver-block{display:flex;flex-direction:column}.receiver-block h1{text-align:center;font-size:27px;text-decoration:underline;margin:0 0 4mm;line-height:1.2}.receiver{border:1.5px solid #111;flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:3mm;font-size:19px;font-weight:700}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #111;padding:1.4mm 1.8mm;font-size:14px;line-height:1.3;overflow-wrap:anywhere;vertical-align:middle}th{background:#f4f4f4;font-weight:700;text-align:center}.provider th,.provider td{font-size:12px;padding:1mm 1.2mm}.provider th.vertical{writing-mode:vertical-rl;letter-spacing:3px;font-size:15px}.delivery{height:16mm;margin-bottom:2mm}.delivery th:first-child{width:18%}.delivery th:nth-child(3){width:17%}.goods th{height:7mm;font-size:15px}.goods td{height:8.3mm;text-align:center;font-size:14px;line-height:1.15;padding:.5mm 1.5mm}.goods small{display:block;font-size:10px;font-weight:400;line-height:1.05}.goods td.item-title{font-weight:600}.goods th,.goods td{border-color:#bfc1c5}.goods td.right,.right{text-align:right}.receipt{margin-top:2mm;height:9mm}.receipt th{width:13%}.receipt td{font-size:16px}.receipt .sign{width:38%;text-align:right;padding-right:4mm}.cut-line{position:absolute;left:0;right:0;top:140mm;height:0;min-height:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:#777;border-top:1px dashed #aaa;margin-top:0}.controls{position:relative;max-width:1100px;margin:16px auto;padding:16px;background:#fff;border-radius:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:13px}.controls label{display:flex;flex-direction:column;gap:5px}.controls input:not([type=checkbox]){padding:8px;border:1px solid #cbd5e1;border-radius:5px;min-width:0}.actions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}.actions button{padding:10px 18px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}.actions label{flex-direction:row;align-items:center}.prices-off .unit-price{display:none}[contenteditable=true]:focus{outline:1px dashed #2563eb;background:#eff6ff}.help{grid-column:1/-1;color:#64748b;font-size:12px}@media print{html,body{background:#fff}.controls{display:none}.slip-page{margin:0;width:192mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}[contenteditable=true]{outline:0!important}.slip-half{break-inside:avoid}.cut-line{color:#999}}
- </style></head><body${info.showPrice===false?' class="prices-off"':''}><div class="controls">${controls}<div class="actions"><label><input id="v186ShowPrice" type="checkbox" ${info.showPrice===false?'':'checked'}>출고단가 표시</label><div><button id="v186ShipPrint">발행 후 인쇄 / PDF 저장</button> <button id="v186ShipClose" style="background:#64748b">닫기</button></div></div><div class="help">공급자 정보를 입력하면 위·아래 양식에 함께 반영됩니다. 품목·수량·납품지·인수란도 클릭해 이번 출력 내용을 수정할 수 있습니다.</div></div>${pages}</body></html>`;
+ @page{size:A4 portrait;margin:8mm}*{box-sizing:border-box}body{margin:0;color:#111;font-family:'Malgun Gothic','Noto Sans CJK KR',Arial,sans-serif;background:#e5e7eb}.slip-page{position:relative;width:192mm;height:280mm;max-height:280mm;background:#fff;margin:12px auto;display:block;break-after:page;page-break-after:always}.slip-page:last-child{break-after:auto;page-break-after:auto}.slip-half{position:absolute;left:0;right:0;top:0;height:136mm;padding:2mm 0;display:block}.slip-half:last-child{top:143mm}.copy-label{text-align:right;font-size:11px;font-weight:bold;margin-bottom:1mm}.slip-top{display:grid;grid-template-columns:34% 65%;gap:1%;height:32mm;margin-bottom:2mm}.receiver-block{display:flex;flex-direction:column}.receiver-block h1{text-align:center;font-size:27px;text-decoration:underline;margin:0 0 4mm;line-height:1.2}.receiver{border:1.5px solid #111;flex:1;display:flex;align-items:center;justify-content:center;text-align:center;padding:3mm;font-size:19px;font-weight:700}table{width:100%;border-collapse:collapse;table-layout:fixed}th,td{border:1px solid #111;padding:1.4mm 1.8mm;font-size:14px;line-height:1.3;overflow-wrap:anywhere;vertical-align:middle}th{background:#f4f4f4;font-weight:700;text-align:center}.provider th,.provider td{font-size:12px;padding:1mm 1.2mm}.provider th.vertical{writing-mode:vertical-rl;letter-spacing:3px;font-size:15px}.delivery{height:16mm;margin-bottom:2mm}.delivery th:first-child{width:18%}.delivery th:nth-child(3){width:17%}.goods th{height:7mm;font-size:15px}.goods td{height:7.4mm;text-align:center;font-size:14px;line-height:1.15;padding:.5mm 1.5mm}.goods small{display:block;font-size:10px;font-weight:400;line-height:1.05}.goods td.item-title{font-weight:600}.goods th,.goods td{border-color:#bfc1c5}.goods td.right,.right{text-align:right}.shipment-signatures{margin-top:1.5mm}.shipment-signatures th{font-size:11px;padding:.6mm}.shipment-signatures td{height:8mm;padding:0}.shipment-signatures .signature-total{text-align:center}.cut-line{position:absolute;left:0;right:0;top:140mm;height:0;min-height:0;display:flex;align-items:center;justify-content:center;font-size:9px;color:#777;border-top:1px dashed #aaa;margin-top:0}.controls{position:relative;max-width:1100px;margin:16px auto;padding:16px;background:#fff;border-radius:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;font-size:13px}.controls label{display:flex;flex-direction:column;gap:5px}.controls input:not([type=checkbox]){padding:8px;border:1px solid #cbd5e1;border-radius:5px;min-width:0}.actions{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px}.actions button{padding:10px 18px;border:0;border-radius:6px;background:#2563eb;color:#fff;font-weight:bold;cursor:pointer}.actions label{flex-direction:row;align-items:center}.prices-off .unit-price{display:none}[contenteditable=true]:focus{outline:1px dashed #2563eb;background:#eff6ff}.help{grid-column:1/-1;color:#64748b;font-size:12px}@media print{html,body{background:#fff}.controls{display:none}.slip-page{margin:0;width:192mm}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}[contenteditable=true]{outline:0!important}.slip-half{break-inside:avoid}.cut-line{color:#999}}
+ </style></head><body${info.showPrice===false?' class="prices-off"':''}><div class="controls"><div class="actions"><label><input id="v186ShowPrice" type="checkbox" ${info.showPrice===false?'':'checked'}>출고단가 표시</label><div><button id="v186ShipPrint">발행 후 인쇄 / PDF 저장</button> <button id="v186ShipClose" style="background:#64748b">닫기</button></div></div><div class="help">공급자 정보는 관리자 주문/수주 관리에서 수정할 수 있습니다. 담당자 성명은 이번 출력에 입력하거나 출력 후 기입할 수 있습니다.</div></div>${pages}</body></html>`;
 }
 async function printShipmentSlipsV176(refs,w){
  try{
- let info={};try{info=JSON.parse(localStorage.getItem('wonjun_supplier_print_v186')||'{}');}catch(_){}
+ const info=await loadShipmentSupplierV192();
+ if(w.closed)return;
  w.document.open();w.document.write(v186ShipmentHtml(refs,info));w.document.close();
- const doc=w.document,inputs=[...doc.querySelectorAll('[data-setting186]')];
- const sync=()=>{for(const input of inputs){info[input.dataset.setting186]=input.value;for(const span of doc.querySelectorAll(`[data-provider186="${input.dataset.setting186}"]`))span.textContent=input.value;}info.showPrice=doc.getElementById('v186ShowPrice').checked;doc.body.classList.toggle('prices-off',!info.showPrice);};
- inputs.forEach(input=>input.addEventListener('input',sync));doc.getElementById('v186ShowPrice').onchange=sync;doc.getElementById('v186ShipClose').onclick=()=>w.close();
+ const doc=w.document,price=doc.getElementById('v186ShowPrice');
+ price.onchange=()=>doc.body.classList.toggle('prices-off',!price.checked);
+ doc.getElementById('v186ShipClose').onclick=()=>w.close();
  let committed=false;doc.getElementById('v186ShipPrint').onclick=async()=>{
  const btn=doc.getElementById('v186ShipPrint');btn.disabled=true;
  try{
-  sync();localStorage.setItem('wonjun_supplier_print_v186',JSON.stringify(info));
+  try{localStorage.setItem('wonjun_shipment_show_price_v192',String(price.checked));}catch(_){}
   if(!committed){await v187CheckServerStatus(refs,'출고 대기');const updates=refs.map(x=>({id:String(x.it.rowId),item_status:'출고 중',shipped_at:new Date().toISOString()}));
    if(updates.length){const r=await supabaseERP.rpc('wj_update_items_v186',{p_updates:updates});if(r.error)throw r.error;}
    committed=true;refs.forEach(x=>{x.it.itemStatus='출고 중';});window.wjSelectedOrderItemsV148.clear();await loadOrdersFromSupabase();renderAdminOrders();renderClientOrders();
