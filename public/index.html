@@ -1206,7 +1206,7 @@ body{font-size:14px}
             <div class="order-filter-actions"><button type="button" class="small-btn order-filter-search" onclick="applyOrderFiltersV76()">검색</button><button type="button" class="small-btn order-filter-reset" onclick="clearOrderFilters()">필터 초기화</button></div>
           </div>
         </div>
-<div class="bulk-v6"><button class="small-btn" onclick="bulkOrderStatus()">상태 변경</button><button class="small-btn doc-btn" onclick="issueSelectedWorkInstructionsV148()">작업지시서 발행</button><button class="small-btn" onclick="openShipmentSlipForSelectedV171()">출고전표 출력</button><button type="button" class="small-btn" onclick="issueSelectedWorkInstructionsV148(true)">작업지시서 재출력</button><button type="button" class="small-btn" onclick="openShipmentSlipForSelectedV171(selectedOrderItemRefsV176(),null,true)">출고전표 재출력</button><button type="button" class="small-btn" onclick="openShipmentSupplierSettingsV192(this)">공급자 정보 설정</button><button class="small-btn" style="border-color:#fecaca;color:#b91c1c" onclick="deleteSelectedOrdersV70()">주문 삭제</button><button class="small-btn" onclick="downloadOrderExcelV71(false)">EXCEL</button><span id="orderResultV6" class="result-v6"></span></div>
+<div class="bulk-v6"><button class="small-btn" onclick="bulkOrderStatus()">상태 변경</button><button class="small-btn doc-btn" onclick="issueSelectedWorkInstructionsV148()">작업지시서 발행</button><button type="button" class="small-btn direct-work-wide-v195" onclick="openDirectWorkV195()">작업지시서 직접 작성</button><button type="button" class="small-btn" onclick="openDirectWorkV195(true)">직접 작성 이력</button><button class="small-btn" onclick="openShipmentSlipForSelectedV171()">출고전표 출력</button><button type="button" class="small-btn" onclick="issueSelectedWorkInstructionsV148(true)">작업지시서 재출력</button><button type="button" class="small-btn" onclick="openShipmentSlipForSelectedV171(selectedOrderItemRefsV176(),null,true)">출고전표 재출력</button><button type="button" class="small-btn" onclick="openShipmentSupplierSettingsV192(this)">공급자 정보 설정</button><button class="small-btn" style="border-color:#fecaca;color:#b91c1c" onclick="deleteSelectedOrdersV70()">주문 삭제</button><button class="small-btn" onclick="downloadOrderExcelV71(false)">EXCEL</button><span id="orderResultV6" class="result-v6"></span></div>
         <div class="card table-wrap"><table class="admin-order-aligned-table"><thead><tr><th class="order-head-check"><input id="adminOrderSelectAll" class="order-check-v6" type="checkbox" aria-label="전체 선택" title="전체 선택" onchange="toggleAllOrders(this.checked)"></th><th>발주번호</th><th class="v188-align-text">거래처</th><th>접수일</th><th>상태</th><th class="v187-shipping-cell">출고수단</th><th class="v188-align-text">품명</th><th>규격</th><th class="v188-align-number">총 박스 수량</th><th>포장단위</th><th>박스 종류</th><th>도장표기</th><th>파렛트</th><th>지관</th><th class="v188-align-number">금액</th><th>출고예정일</th><th>작업지시서 발행일</th><th>상세</th></tr></thead><tbody id="adminOrderRows"></tbody></table></div>
 <div id="adminOrderPagination" aria-label="주문 목록 페이지 이동"></div>
       </section>
@@ -3539,6 +3539,9 @@ function showWorkInstructionPreflightV165(refs){
   card.append(heading,desc,label,textarea,hint,actions);actions.append(cancel,go);overlay.append(card);document.body.append(overlay);textarea.focus();
  });
 }
+function workInstructionDocumentV195(pages){
+ return `<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>원준테이프 작업지시서</title><style>.items td.production-inline img{display:block;max-width:100%;max-height:26mm;object-fit:contain;margin:auto}.items td.production-inline{padding:2px}@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,'Malgun Gothic',sans-serif;color:#111}.sheet{min-height:0;page-break-after:always;padding:0}.sheet:last-child{page-break-after:auto}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:9px}header strong{font-size:22px}header div div{font-size:13px;font-weight:700;letter-spacing:1px}.no{text-align:right;font-size:12px;line-height:1.7}h1{text-align:center;letter-spacing:8px;font-size:30px;margin:13px 0 16px}.manager-note{border:2px solid #111;padding:10px 14px;margin:0 0 12px;display:flex;gap:16px;align-items:flex-start;font-size:16px;line-height:1.5}.manager-note strong{white-space:nowrap;font-size:17px}.manager-note div{font-weight:800;font-size:18px}.items{width:100%;border-collapse:collapse;table-layout:fixed}.items th,.items td{border:1.5px solid #333;padding:3px;text-align:center;font-size:15px;line-height:1.15;overflow-wrap:anywhere;vertical-align:middle}.items th{background:#e9eef5!important;font-size:15px;font-weight:900;-webkit-print-color-adjust:exact;print-color-adjust:exact}.items td{font-size:15px;font-weight:600;vertical-align:middle}.items th:nth-child(1){width:3%}.items th:nth-child(2){width:8%}.items th:nth-child(3){width:9%}.items th:nth-child(4){width:7%}.items th:nth-child(5){width:8%}.items th:nth-child(6),.items th:nth-child(7){width:5%}.items th:nth-child(8){width:7%}.items th:nth-child(9){width:8%}.items th:nth-child(10){width:7%}.items th:nth-child(11),.items th:nth-child(12),.items th:nth-child(13){width:7%}.items th:nth-child(14){width:9%}.blank-note{height:auto;min-height:0;vertical-align:middle!important}.note-entry{display:flex;align-items:center;justify-content:center;gap:3px;min-height:0;height:auto}.blank-note textarea{display:block;width:calc(100% - 18px);height:22px;min-height:22px;max-height:22px;line-height:16px;border:0;resize:none;overflow:hidden;font:700 12px Arial,'Malgun Gothic',sans-serif;padding:2px;background:transparent;text-align:center;vertical-align:middle;color:#111;align-self:center}.note-color{width:15px;height:18px;padding:0;border:0;background:transparent;cursor:pointer}.receipt-date{white-space:nowrap;word-break:keep-all;font-variant-numeric:tabular-nums}.receipt-time{color:#9ca3af}.items th:first-child{background:#cbd9ea!important;color:#17365d;-webkit-print-color-adjust:exact;print-color-adjust:exact}.items td:first-child{background:#eaf1f8!important;color:#17365d;font-weight:900;-webkit-print-color-adjust:exact;print-color-adjust:exact}.customer-group{margin:0 0 14px;break-inside:avoid}.customer-heading{font-size:15px;font-weight:900;padding:7px 9px;background:#e9eef5!important;border:1.5px solid #333;border-bottom:0;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}.color-chip{display:inline-block;min-width:42px;padding:6px 5px;border:1px solid #555;border-radius:3px;color:#111;font-weight:900;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact;background-color:inherit}.color-text{display:inline-block;padding:4px 5px;font-weight:800;font-size:13px}.check-title{font-size:14px;font-weight:900;margin-top:15px}.check{display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap;margin-top:7px;padding:11px;border:1.5px solid #333;font-size:13px;font-weight:700}.check span{white-space:nowrap}h3{font-size:16px;margin:14px 0 8px}.image-grid{display:flex;flex-wrap:wrap;gap:12px}.production-image{width:31%;border:1.5px solid #333;padding:8px;break-inside:avoid}.production-image .image-label{font-size:12px;font-weight:800;margin-bottom:7px}.production-image img{display:block;max-width:100%;max-height:85mm;object-fit:contain;margin:auto}@media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.note-color{display:none}.blank-note textarea{width:100%;height:18px;min-height:18px;max-height:18px;line-height:14px;border:0;resize:none;overflow:hidden}.sheet{break-after:page}.customer-group{break-inside:avoid}.color-chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>${pages}</body></html>`;
+}
 async function issueWorkInstructionV148(keys,onPreviewOpen,reprint=false){
  const keySet=new Set(keys||[]),refs=[];orders.forEach(o=>(o.items||[]).forEach((it,i)=>{const key=getWJOrderItemKeyV148(o,it,i);if(keySet.has(key))refs.push({o,it,index:i,key})}));
  if(!refs.length){alert('작업지시서를 발행할 품목을 선택해 주세요.');return}
@@ -3605,7 +3608,7 @@ async function issueWorkInstructionV148(keys,onPreviewOpen,reprint=false){
    const issuedAt=new Date().toLocaleString('ko-KR',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
    const instructionHtml=managerInstruction?`<div class="manager-note"><strong>생산 전달사항</strong><div>${esc(managerInstruction).replace(/\n/g,'<br>')}</div></div>`:'';
    const pages=`<section class="sheet"><header><div><strong>WONJUN TAPE</strong><div>WORK INSTRUCTION</div></div><div class="no">ITEMS <b>${refs.length}</b><br>발행일시 <b>${esc(issuedAt)}</b></div></header><h1>작 업 지 시 서</h1>${instructionHtml}${customerTables}<div class="check-title">CHECK</div><div class="check"><span>□ 원자재 확인</span><span>□ 인쇄·도장 확인</span><span>□ 포장 확인</span><span>□ 수량 확인</span><span>□ 최종검수</span></div></section>`;
-   const printDocHtml=`<!doctype html><html lang="ko"><head><meta charset="utf-8"><title>원준테이프 작업지시서</title><style>.items td.production-inline img{display:block;max-width:100%;max-height:26mm;object-fit:contain;margin:auto}.items td.production-inline{padding:2px}@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}html,body{margin:0;padding:0}body{font-family:Arial,'Malgun Gothic',sans-serif;color:#111}.sheet{min-height:0;page-break-after:always;padding:0}.sheet:last-child{page-break-after:auto}header{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #111;padding-bottom:9px}header strong{font-size:22px}header div div{font-size:13px;font-weight:700;letter-spacing:1px}.no{text-align:right;font-size:12px;line-height:1.7}h1{text-align:center;letter-spacing:8px;font-size:30px;margin:13px 0 16px}.manager-note{border:2px solid #111;padding:10px 14px;margin:0 0 12px;display:flex;gap:16px;align-items:flex-start;font-size:16px;line-height:1.5}.manager-note strong{white-space:nowrap;font-size:17px}.manager-note div{font-weight:800;font-size:18px}.items{width:100%;border-collapse:collapse;table-layout:fixed}.items th,.items td{border:1.5px solid #333;padding:3px;text-align:center;font-size:15px;line-height:1.15;overflow-wrap:anywhere;vertical-align:middle}.items th{background:#e9eef5!important;font-size:15px;font-weight:900;-webkit-print-color-adjust:exact;print-color-adjust:exact}.items td{font-size:15px;font-weight:600;vertical-align:middle}.items th:nth-child(1){width:3%}.items th:nth-child(2){width:8%}.items th:nth-child(3){width:9%}.items th:nth-child(4){width:7%}.items th:nth-child(5){width:8%}.items th:nth-child(6),.items th:nth-child(7){width:5%}.items th:nth-child(8){width:7%}.items th:nth-child(9){width:8%}.items th:nth-child(10){width:7%}.items th:nth-child(11),.items th:nth-child(12),.items th:nth-child(13){width:7%}.items th:nth-child(14){width:9%}.blank-note{height:auto;min-height:0;vertical-align:middle!important}.note-entry{display:flex;align-items:center;justify-content:center;gap:3px;min-height:0;height:auto}.blank-note textarea{display:block;width:calc(100% - 18px);height:22px;min-height:22px;max-height:22px;line-height:16px;border:0;resize:none;overflow:hidden;font:700 12px Arial,'Malgun Gothic',sans-serif;padding:2px;background:transparent;text-align:center;vertical-align:middle;color:#111;align-self:center}.note-color{width:15px;height:18px;padding:0;border:0;background:transparent;cursor:pointer}.receipt-date{white-space:nowrap;word-break:keep-all;font-variant-numeric:tabular-nums}.receipt-time{color:#9ca3af}.items th:first-child{background:#cbd9ea!important;color:#17365d;-webkit-print-color-adjust:exact;print-color-adjust:exact}.items td:first-child{background:#eaf1f8!important;color:#17365d;font-weight:900;-webkit-print-color-adjust:exact;print-color-adjust:exact}.customer-group{margin:0 0 14px;break-inside:avoid}.customer-heading{font-size:15px;font-weight:900;padding:7px 9px;background:#e9eef5!important;border:1.5px solid #333;border-bottom:0;text-align:left;-webkit-print-color-adjust:exact;print-color-adjust:exact}.color-chip{display:inline-block;min-width:42px;padding:6px 5px;border:1px solid #555;border-radius:3px;color:#111;font-weight:900;font-size:12px;print-color-adjust:exact;-webkit-print-color-adjust:exact;background-color:inherit}.color-text{display:inline-block;padding:4px 5px;font-weight:800;font-size:13px}.check-title{font-size:14px;font-weight:900;margin-top:15px}.check{display:flex;justify-content:space-around;gap:8px;flex-wrap:wrap;margin-top:7px;padding:11px;border:1.5px solid #333;font-size:13px;font-weight:700}.check span{white-space:nowrap}h3{font-size:16px;margin:14px 0 8px}.image-grid{display:flex;flex-wrap:wrap;gap:12px}.production-image{width:31%;border:1.5px solid #333;padding:8px;break-inside:avoid}.production-image .image-label{font-size:12px;font-weight:800;margin-bottom:7px}.production-image img{display:block;max-width:100%;max-height:85mm;object-fit:contain;margin:auto}@media print{*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.note-color{display:none}.blank-note textarea{width:100%;height:18px;min-height:18px;max-height:18px;line-height:14px;border:0;resize:none;overflow:hidden}.sheet{break-after:page}.customer-group{break-inside:avoid}.color-chip{-webkit-print-color-adjust:exact;print-color-adjust:exact}}</style></head><body>${pages}</body></html>`;
+   const printDocHtml=workInstructionDocumentV195(pages);
    const modal=document.createElement('div');modal.id='wjWorkPreviewModalV165';modal.style.cssText='position:fixed;inset:0;z-index:2147483500;background:rgba(15,23,42,.62);display:flex;align-items:center;justify-content:center;padding:18px';
    modal.innerHTML=`<div style="width:min(1400px,98vw);height:min(94vh,1000px);background:#f1f5f9;border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,.3)"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;background:#fff;border-bottom:1px solid #e2e8f0"><div><b style="font-size:16px">작업지시서 미리보기</b><div style="font-size:12px;color:#64748b;margin-top:3px">자동 입력된 내용도 클릭해서 수정할 수 있습니다. 변경 내용은 이번 출력에만 적용됩니다.</div></div><div style="display:flex;gap:8px"><button type="button" id="wjWorkPreviewCloseV165" class="small-btn">닫기</button><button type="button" id="wjWorkPreviewPrintV165" class="small-btn" style="background:#1d4ed8;color:#fff;border-color:#1d4ed8">인쇄 / PDF 저장</button></div></div><iframe title="작업지시서 미리보기" id="wjWorkPreviewFrameV165" style="border:0;flex:1;width:100%;background:#fff"></iframe></div>`;
    document.body.append(modal);const frame=modal.querySelector('#wjWorkPreviewFrameV165');frame.onload=()=>v186EnableWorkEditing(frame);frame.srcdoc=printDocHtml;
@@ -6673,5 +6676,154 @@ async function mountOrderExtrasV194(orderNo,admin,originalTotal){
  }catch(error){
   if(admin&&section.isConnected)section.querySelector('p').textContent='정산 조회 실패: '+(error.message||error);
  }
+}
+</script>
+<style>
+#adminOrders .bulk-v6>button.direct-work-wide-v195{width:auto;min-width:0;padding-inline:12px}
+.direct-work-v195{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;background:#0f172a88;z-index:12000}
+.direct-work-v195 .direct-card{width:min(960px,100%);max-height:94dvh;overflow:auto;padding:20px;background:#fff;border-radius:14px}
+.direct-work-v195 header,.direct-work-v195 footer,.direct-work-v195 .direct-row-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.direct-work-v195 h3,.direct-work-v195 h4{margin:0}
+.direct-work-v195 .direct-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(144px,1fr));gap:9px;margin:10px 0}
+.direct-work-v195 .direct-grid label{display:grid;gap:4px;font-size:13px;font-weight:700}
+.direct-work-v195 :is(input:not([type=checkbox]),select){box-sizing:border-box;width:100%;min-width:0;padding:7px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
+.direct-work-v195 .direct-item{border:1px solid #dbe3ed;border-radius:8px;padding:12px;margin:10px 0}
+.direct-work-v195 .direct-status{font-size:13px;color:#475569}
+.direct-work-v195 .direct-results{max-height:168px;overflow:auto;display:grid;gap:5px}
+.direct-work-v195 .direct-results button{text-align:left}
+.direct-work-v195 .direct-history{display:grid;gap:8px;margin:12px 0}
+</style>
+<script>
+function openDirectWorkV195(history=false){
+ if(currentUser!=='admin'||document.getElementById('directWorkV195'))return;
+ if(!supabaseERP||!supabaseSyncReady){alert('서버 연결을 확인해 주세요.');return;}
+ const el=document.createElement('div');
+ el.id='directWorkV195';el.className='direct-work-v195';
+ el.innerHTML=`<section class="direct-card" role="dialog" aria-modal="true" aria-labelledby="directTitleV195"><header><h3 id="directTitleV195">${history?'직접 작성 이력':'작업지시서 직접 작성'}</h3><button type="button" class="small-btn direct-close">닫기</button></header><div class="direct-body"></div></section>`;
+ document.body.append(el);
+ el.querySelector('.direct-close').onclick=()=>el.remove();
+ const body=el.querySelector('.direct-body');
+ if(history){loadDirectWorkHistoryV195(body);return;}
+ body.innerHTML='<div class="direct-grid"><label>거래처명 (선택)<input id="directClientV195" maxlength="100"></label><label style="display:flex;align-items:center"><input id="directUrgentV195" type="checkbox"> 긴급</label></div><label for="directSearchV195">제품 검색</label><input id="directSearchV195" type="search" placeholder="제품명, 코드 또는 규격"><div class="direct-results"></div><p class="direct-status" aria-live="polite"></p><div class="direct-items"></div><footer><button type="button" class="btn primary direct-preview">미리보기</button></footer>';
+ const esc=escapeHtmlV8,search=body.querySelector('input[type=search]'),results=body.querySelector('.direct-results'),items=body.querySelector('.direct-items'),status=body.querySelector('.direct-status');
+ const data=new Map();
+ const fields=[['width','폭 (mm)'],['length','실길이 (m)'],['material','원단'],['color','색상'],['pack','포장단위'],['qty','수량 (박스)'],['core','지관'],['box','박스 종류'],['stamp','도장'],['pallet','파렛트'],['palletBoxes','파렛트당 박스 수'],['note','비고']];
+ const drawProducts=()=>{
+  const words=search.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches=products.filter(p=>!String(p.id).startsWith('wjquote-')&&words.every(w=>[p.name,p.code,v193Mic(p.spec)].join(' ').toLowerCase().includes(w))).slice(0,12);
+  results.replaceChildren(...matches.map(p=>{
+   const b=document.createElement('button');b.type='button';b.className='small-btn';
+   b.textContent=[p.code,p.name,v193Mic(p.spec)].filter(Boolean).join(' · ');
+   b.onclick=()=>addProduct(p,b);return b;
+  }));
+  if(!matches.length)results.textContent='검색 결과가 없습니다.';
+ };
+ const addProduct=async (p,button)=>{
+  if(items.children.length>=50){alert('한 작업지시서에 최대 50개 품목을 넣을 수 있습니다.');return;}
+  button.disabled=true;
+  try{
+   const [cfg]=await Promise.all([loadWJProductWorkSettingV155(p.id),loadWJWorkInstructionSettingsV155()]);
+   if(!body.isConnected||items.children.length>=50)return;
+   const spec=parseWJProductSpec(p.spec),packOptions=getPackagingOptionsV129(p.id,true);
+   const defaults={width:spec.width,length:p.actualLength||p.actual_length||spec.length,material:cfg.raw_material,color:(cfg.color_palette_ids||[]).map(id=>wjWorkColorPaletteV155.find(x=>String(x.id)===String(id))?.name).filter(Boolean).join(', '),pack:packOptions[0]?.name,qty:1,core:'공용지관',box:'기본 박스',pallet:'나무',palletBoxes:60};
+   const row=document.createElement('div');row.className='direct-item';
+   row.innerHTML=`<div class="direct-row-head"><h4>${esc(p.name)}</h4><button type="button" class="small-btn direct-remove">품목 제거</button></div><div class="direct-grid">${fields.map(([key,label])=>`<label>${label}<input data-key="${key}" ${['qty','palletBoxes'].includes(key)?'type="number" min="1" max="9999999" step="1"':'maxlength="200"'} value="${esc(defaults[key]??'')}" ${key==='pack'&&packOptions.length?'list="directPack'+items.children.length+'_'+Date.now()+'"':''}></label>`).join('')}</div><label>이번 작업용 이미지 <input type="file" accept="image/png,image/jpeg,image/webp,image/gif"></label><label><input type="checkbox" class="direct-use-default" ${cfg.default_image_path?'checked':'disabled'}> 기본 생산용 이미지 사용</label>`;
+   const packInput=row.querySelector('[data-key=pack]');
+   if(packInput.hasAttribute('list')){
+    const list=document.createElement('datalist');list.id=packInput.getAttribute('list');
+    for(const pack of packOptions){const option=document.createElement('option');option.value=pack.name;list.append(option);}
+    row.append(list);
+   }
+   data.set(row,{name:p.name,productId:String(p.id),defaultPath:cfg.default_image_path||''});
+   row.querySelector('.direct-remove').onclick=()=>{data.delete(row);row.remove();};
+   items.append(row);status.textContent='';
+  }catch(error){status.textContent='제품 정보를 불러오지 못했습니다. '+(error.message||error);}
+  finally{button.disabled=false;}
+ };
+ search.oninput=drawProducts;
+ drawProducts();
+ body.querySelector('.direct-preview').onclick=()=>{
+  if(!data.size){alert('작업할 제품을 추가해 주세요.');return;}
+  const lines=[...data.entries()].map(([row,info])=>{
+   const values=Object.fromEntries([...row.querySelectorAll('[data-key]')].map(input=>[input.dataset.key,input.value.trim()]));
+   const file=row.querySelector('input[type=file]').files[0];
+   return {...values,name:info.name,productId:info.productId,qty:Number(values.qty),palletBoxes:Number(values.palletBoxes),file,
+    imagePath:row.querySelector('.direct-use-default').checked?info.defaultPath:''};
+  });
+  if(lines.some(x=>[x.qty,x.palletBoxes].some(n=>!Number.isInteger(n)||n<1||n>9999999))){alert('박스 수량과 파렛트당 박스 수를 확인해 주세요.');return;}
+  if(lines.some(x=>x.file&&(!['image/png','image/jpeg','image/webp','image/gif'].includes(x.file.type)||x.file.size>10*1024*1024))){alert('이미지는 PNG, JPG, WEBP, GIF 형식으로 10MB 이하만 등록할 수 있습니다.');return;}
+  const draft={id:crypto.randomUUID(),client_name:body.querySelector('#directClientV195').value.trim(),urgent:body.querySelector('#directUrgentV195').checked,items:lines};
+  openDirectWorkPreviewV195(draft,el);
+ };
+ search.focus();
+}
+async function loadDirectWorkHistoryV195(body){
+ let page=0;
+ const fetchPage=async()=>{
+  body.textContent='발행 이력을 불러오는 중입니다.';
+  try{
+   const {data,error}=await supabaseERP.from('wj_direct_work_v195').select('*').order('issued_at',{ascending:false}).order('id',{ascending:false}).range(page*20,page*20+20);
+   if(error)throw error;
+   if(!body.isConnected)return;
+   body.innerHTML='<div class="direct-history"></div><footer><button type="button" class="small-btn direct-prev">이전</button><button type="button" class="small-btn direct-next">다음</button></footer>';
+   const history=body.querySelector('.direct-history');
+   for(const record of data.slice(0,20)){
+    const button=document.createElement('button');button.type='button';button.className='small-btn';
+    button.textContent=`${new Date(record.issued_at).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'})} · ${record.client_name||'거래처 미지정'} · ${record.items[0]?.name||'제품'} · ${record.items.length}개 품목 · 재출력`;
+    button.onclick=()=>openDirectWorkPreviewV195(record);history.append(button);
+   }
+   if(!data.length)history.textContent='발행 이력이 없습니다.';
+   const prev=body.querySelector('.direct-prev'),next=body.querySelector('.direct-next');
+   prev.disabled=page===0;next.disabled=data.length<=20;
+   prev.onclick=()=>{page--;fetchPage();};next.onclick=()=>{page++;fetchPage();};
+  }catch(error){body.textContent='이력을 불러오지 못했습니다. '+(error.message||error);}
+ };
+ await fetchPage();
+}
+async function openDirectWorkPreviewV195(record,editor){
+ if(currentUser!=='admin'||document.getElementById('directWorkPreviewV195'))return;
+ const reprint=Boolean(record.issued_at),esc=escapeHtmlV8,modal=document.createElement('div'),urls=[];
+ modal.className='direct-work-v195';modal.id='directWorkPreviewV195';modal.style.zIndex='12001';
+ const close=()=>{modal.remove();urls.forEach(url=>URL.revokeObjectURL(url));};
+ modal.innerHTML=`<section class="direct-card" style="width:min(1400px,100%);height:92dvh;display:flex;flex-direction:column;gap:10px" role="dialog" aria-modal="true" aria-label="작업지시서 미리보기"><header><h3>작업지시서 미리보기</h3><div><button type="button" class="small-btn direct-close">${reprint?'닫기':'작성으로 돌아가기'}</button> <button type="button" class="btn primary direct-print" disabled>${reprint?'재출력 / PDF 저장':'발행 후 인쇄 / PDF 저장'}</button></div></header><p class="direct-status" aria-live="polite">미리보기를 만드는 중입니다.</p><iframe title="작업지시서 미리보기" style="width:100%;flex:1;min-height:0;border:1px solid #dbe3ed"></iframe></section>`;
+ document.body.append(modal);
+ const frame=modal.querySelector('iframe'),print=modal.querySelector('.direct-print'),cancel=modal.querySelector('.direct-close'),status=modal.querySelector('p');
+ cancel.onclick=close;
+ let saved=reprint;
+ try{
+  const images=await Promise.all(record.items.map(async item=>{
+   if(item.file){
+    if(!modal.isConnected)return '';
+    const url=URL.createObjectURL(item.file);urls.push(url);return url;
+   }
+   return item.imagePath?await getWJPrivateImageUrlV155(item.imagePath):'';
+  }));
+  if(!modal.isConnected)return;
+  if(record.items.some((item,i)=>item.imagePath&&!images[i]))status.textContent='일부 생산용 이미지를 불러오지 못했습니다.';
+  else status.textContent=reprint?'발행 이력에 저장된 내용입니다.':'수정하려면 작성 화면으로 돌아가세요.';
+  const issued=new Date(record.issued_at||Date.now()).toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+  const pages=record.items.map((item,i)=>({item,i})).reduce((groups,value,i)=>{(groups[Math.floor(i/5)]||=[]).push(value);return groups;},[]).map(group=>`<section class="sheet"><header><div><strong>WONJUN TAPE</strong><div>WORK INSTRUCTION</div></div><div class="no">직접 작성 · ${esc(issued)}<br>${esc(record.id)}</div></header><h1>작 업 지 시 서${record.urgent?' · 긴급':''}</h1><div class="customer-group"><div class="customer-heading">거래처 ${esc(record.client_name||'—')}</div><table class="items"><thead><tr><th>NO.</th><th>제품</th><th>접수일</th><th>원단</th><th>색상</th><th>폭</th><th>실길이</th><th>도장</th><th>포장단위</th><th>수량</th><th>지관</th><th>박스종류</th><th>파렛트</th><th>비고</th></tr></thead><tbody>${group.map(({item,i})=>`<tr><td>${i+1}</td><td>${esc(item.name)}</td><td>${esc(issued.split(' ').slice(0,3).join(' '))}</td>${images[i]?`<td colspan="2" class="production-inline"><img src="${esc(images[i])}" alt="생산용 이미지"></td>`:`<td>${esc(v193Mic(item.material))}</td><td>${esc(item.color)}</td>`}<td>${item.width?esc(item.width)+'mm':'—'}</td><td>${item.length?esc(item.length)+'m':'—'}</td><td>${esc(item.stamp)}</td><td>${esc(item.pack)}</td><td>${esc(item.qty)} 박스</td><td>${esc(item.core)}</td><td>${esc(item.box)}</td><td>${esc(item.pallet)} · ${esc(item.palletBoxes)}박스/파렛트</td><td>${esc(item.note)}</td></tr>`).join('')}</tbody></table></div><div class="check-title">CHECK</div><div class="check"><span>□ 원자재 확인</span><span>□ 인쇄·도장 확인</span><span>□ 포장 확인</span><span>□ 수량 확인</span><span>□ 최종검수</span></div></section>`).join('');
+  frame.onload=()=>{print.disabled=false;};
+  frame.srcdoc=workInstructionDocumentV195(pages);
+  print.onclick=async()=>{
+   print.disabled=cancel.disabled=true;
+   try{
+    if(!saved){
+     status.textContent='발행 이력을 저장하는 중입니다.';
+     const items=[];
+     for(const item of record.items){
+      const {file,uploadedPath,...snapshot}=item;
+      if(file&&!uploadedPath)item.uploadedPath=await uploadWJWorkImageV155(file,`direct-work/${record.id}`);
+      items.push({...snapshot,imagePath:item.uploadedPath||snapshot.imagePath});
+     }
+     const {error}=await supabaseERP.from('wj_direct_work_v195').upsert({id:record.id,client_name:record.client_name,urgent:record.urgent,items},{onConflict:'id',ignoreDuplicates:true});
+     if(error)throw error;
+     saved=true;editor?.remove();status.textContent='발행 이력에 저장되었습니다.';print.textContent='재출력 / PDF 저장';cancel.textContent='닫기';
+    }
+    frame.contentWindow.focus();frame.contentWindow.print();
+   }catch(error){status.textContent=(saved?'인쇄 실패: ':'발행 실패: ')+(error.message||error);}
+   finally{print.disabled=cancel.disabled=false;}
+  };
+ }catch(error){status.textContent='미리보기 실패: '+(error.message||error);}
 }
 </script>
