@@ -1207,6 +1207,13 @@ body{font-size:14px}
           </div>
         </div>
 <div class="bulk-v6"><button class="small-btn" onclick="bulkOrderStatus()">상태 변경</button><button class="small-btn doc-btn" onclick="issueSelectedWorkInstructionsV148()">작업지시서 발행</button><button type="button" class="small-btn direct-work-wide-v195" onclick="openDirectWorkV195()">작업지시서 직접 작성</button><button type="button" class="small-btn" onclick="openDirectWorkV195(true)">직접 작성 이력</button><button class="small-btn" onclick="openShipmentSlipForSelectedV171()">출고전표 출력</button><button type="button" class="small-btn" onclick="issueSelectedWorkInstructionsV148(true)">작업지시서 재출력</button><button type="button" class="small-btn" onclick="openShipmentSlipForSelectedV171(selectedOrderItemRefsV176(),null,true)">출고전표 재출력</button><button type="button" class="small-btn" onclick="openShipmentSupplierSettingsV192(this)">공급자 정보 설정</button><button class="small-btn" style="border-color:#fecaca;color:#b91c1c" onclick="deleteSelectedOrdersV70()">주문 삭제</button><button class="small-btn" onclick="downloadOrderExcelV71(false)">EXCEL</button><span id="orderResultV6" class="result-v6"></span></div>
+        <section id="quoteDeletePanelV196" class="card pad" hidden aria-labelledby="quoteDeleteTitleV196">
+ <h3 id="quoteDeleteTitleV196" tabindex="-1">선택 견적 삭제</h3>
+ <p>발주에 연결된 견적은 목록에서 제거됩니다. 연결 주문은 유지됩니다.</p>
+ <ul id="quoteDeleteItemsV196"></ul>
+ <p id="quoteDeleteResultV196" role="status"></p>
+ <div class="v186-actions"><button type="button" class="small-btn" id="quoteDeleteBackV196" onclick="closeQuoteDeleteV196()">견적 요청 관리로 돌아가기</button><button type="button" class="btn red" id="quoteDeleteConfirmV196" onclick="confirmQuoteDeleteV196()">선택 견적 삭제</button></div>
+</section>
         <div class="card table-wrap"><table class="admin-order-aligned-table"><thead><tr><th class="order-head-check"><input id="adminOrderSelectAll" class="order-check-v6" type="checkbox" aria-label="전체 선택" title="전체 선택" onchange="toggleAllOrders(this.checked)"></th><th>발주번호</th><th class="v188-align-text">거래처</th><th>접수일</th><th>상태</th><th class="v187-shipping-cell">출고수단</th><th class="v188-align-text">품명</th><th>규격</th><th class="v188-align-number">총 박스 수량</th><th>포장단위</th><th>박스 종류</th><th>도장표기</th><th>파렛트</th><th>지관</th><th class="v188-align-number">금액</th><th>출고예정일</th><th>작업지시서 발행일</th><th>상세</th></tr></thead><tbody id="adminOrderRows"></tbody></table></div>
 <div id="adminOrderPagination" aria-label="주문 목록 페이지 이동"></div>
       </section>
@@ -1223,7 +1230,8 @@ body{font-size:14px}
             <div class="order-filter-actions"><button type="button" class="small-btn order-filter-search" onclick="applyQuoteRequestFiltersV133()">검색</button><button type="button" class="small-btn order-filter-reset" onclick="resetQuoteRequestFiltersV133()">필터 초기화</button></div>
           </div>
         </div>
-        <div class="card table-wrap"><table><thead><tr><th>요청일</th><th>거래처</th><th>제품명</th><th>제작 요청 내용 / 첨부</th><th>예상 수량</th><th>상태</th><th>관리</th></tr></thead><tbody id="v130AdminQuoteRows"></tbody></table></div><div id="v130AdminQuotePagination" aria-label="견적 요청 목록 페이지 이동"></div>
+        <div class="bulk-v6"><button type="button" id="quoteSendDeleteV196" class="small-btn" disabled onclick="stageQuoteDeleteV196()">선택 견적 삭제로 이동</button><span id="quoteSelectionCountV196" role="status">0건 선택</span></div>
+        <div class="card table-wrap"><table><thead><tr><th><input type="checkbox" id="quoteCheckAllV196" class="order-check-v6" aria-label="현재 페이지 견적 전체 선택" onchange="toggleQuotePageV196(this.checked)" disabled></th><th>요청일</th><th>거래처</th><th>제품명</th><th>제작 요청 내용 / 첨부</th><th>예상 수량</th><th>상태</th><th>관리</th></tr></thead><tbody id="v130AdminQuoteRows"></tbody></table></div><div id="v130AdminQuotePagination" aria-label="견적 요청 목록 페이지 이동"></div>
       </section>
 
       <!-- ADMIN CLIENTS -->
@@ -2773,6 +2781,7 @@ async function logout(){
  finally{
    localStorage.removeItem('wonjun_v7_session');
    currentUser=null;
+   resetQuoteDeleteV196();
    closeNoticePopupV9(false);shownNoticePopupsV187.clear();
    const id=document.getElementById('loginId');if(id)id.value='';
    const pw=document.getElementById('loginPw');if(pw)pw.value='';
@@ -5041,7 +5050,7 @@ function saveQuotePriceDraftV136(id,value){window.wjQuotePriceDraftsV136=window.
 // 입력 포커스가 이동하거나 탭이 바뀌기 직전에도 마지막 값을 초안에 보존합니다.
 document.addEventListener('change',function(e){const el=e.target;if(el&&el.id&&el.id.startsWith('v130QuotePrice_'))saveQuotePriceDraftV136(el.id.slice('v130QuotePrice_'.length),el.value);},true);
 document.addEventListener('focusout',function(e){const el=e.target;if(el&&el.id&&el.id.startsWith('v130QuotePrice_'))saveQuotePriceDraftV136(el.id.slice('v130QuotePrice_'.length),el.value);},true);
-async function loadQuoteRequestsV130(){if(!supabaseERP||!supabaseSyncReady)return;try{let q=supabaseERP.from('quote_requests').select('*').order('created_at',{ascending:false});if(currentUser&&currentUser!=='admin'){const c=quoteCurrentClientV130();if(!c){wjQuoteRequestsV130=[];return}q=q.eq('client_id',String(c.id));}const {data,error}=await q;if(error)throw error;window.wjHiddenQuotesV194=(data||[]).filter(r=>r.details?.hiddenFromQuoteListV194===true);wjQuoteRequestsV130=(data||[]).filter(r=>r.details?.hiddenFromQuoteListV194!==true);updateQuoteNavDotV136();}catch(e){console.warn('견적 요청 조회 실패:',e);wjQuoteRequestsV130=[];updateQuoteNavDotV136();}}
+async function loadQuoteRequestsV130(){if(!supabaseERP||!supabaseSyncReady)return;try{let q=supabaseERP.from('quote_requests').select('*').order('created_at',{ascending:false});if(currentUser&&currentUser!=='admin'){const c=quoteCurrentClientV130();if(!c){wjQuoteRequestsV130=[];return}q=q.eq('client_id',String(c.id));}const {data,error}=await q;if(error)throw error;window.wjHiddenQuotesV194=(data||[]).filter(r=>r.details?.hiddenFromQuoteListV194===true);wjQuoteRequestsV130=(data||[]).filter(r=>r.details?.hiddenFromQuoteListV194!==true&&!removedQuotesV196.has(String(r.id)));updateQuoteNavDotV136();}catch(e){console.warn('견적 요청 조회 실패:',e);wjQuoteRequestsV130=[];updateQuoteNavDotV136();}}
 async function submitQuoteRequestV130(){
  if(!supabaseERP||!supabaseSyncReady){alert('서버 연결이 완료된 후 다시 시도해 주세요.');return;}
  const c=quoteCurrentClientV130();if(!c){alert('거래처 정보를 확인할 수 없습니다. 다시 로그인해 주세요.');return;}
@@ -6161,10 +6170,11 @@ function renderClientQuoteRequestsV130(){
  const pg=document.getElementById('v130ClientQuotePaginationV139');if(pg){const from=rows.length?start+1:0,to=Math.min(start+size,rows.length);pg.innerHTML=`<div class="pagination-left">총 <b>${rows.length}</b>건 중 ${from}–${to}건</div><div class="pagination-right"><button onclick="changeClientQuotePageV139(-1)" ${page<=1?'disabled':''}>이전</button><span>${page} / ${total} 페이지</span><button onclick="changeClientQuotePageV139(1)" ${page>=total?'disabled':''}>다음</button></div>`}
 }
 function renderQuoteRequestsAdminV130(){
- const body=document.getElementById('v130AdminQuoteRows');if(!body)return;const f=window.wjQuoteAppliedFiltersV133||{clients:[],status:'all',from:'',to:''},size=Math.max(1,Number(window.wjAdminQuotePageSizeV131||20)),list=(wjQuoteRequestsV130||[]).filter(r=>{const date=String(r.created_at||'').slice(0,10);return(!(f.products||[]).length||(f.products||[]).some(id=>String(id)===String(r.product_id||'')||String(id)===String(r.product_name||'')||products.some(p=>String(p.id)===String(id)&&String(p.name)===String(r.product_name))))&&(f.status==='all'||!f.status||r.status===f.status)&&(!(f.clients||[]).length||f.clients.map(String).includes(String(r.client_id)))&&(!f.from||date>=f.from)&&(!f.to||date<=f.to)});
+ const body=document.getElementById('v130AdminQuoteRows');if(!body)return;const f=window.wjQuoteAppliedFiltersV133||{clients:[],status:'all',from:'',to:''},size=Math.max(1,Number(window.wjAdminQuotePageSizeV131||20)),list=(wjQuoteRequestsV130||[]).filter(r=>{if(removedQuotesV196.has(String(r.id)))return false;const date=String(r.created_at||'').slice(0,10);return(!(f.products||[]).length||(f.products||[]).some(id=>String(id)===String(r.product_id||'')||String(id)===String(r.product_name||'')||products.some(p=>String(p.id)===String(id)&&String(p.name)===String(r.product_name))))&&(f.status==='all'||!f.status||r.status===f.status)&&(!(f.clients||[]).length||f.clients.map(String).includes(String(r.client_id)))&&(!f.from||date>=f.from)&&(!f.to||date<=f.to)});
  const total=Math.max(1,Math.ceil(list.length/size));window.wjAdminQuotePageV131=Math.min(total,Math.max(1,Number(window.wjAdminQuotePageV131||1)));const page=window.wjAdminQuotePageV131,start=(page-1)*size;
- body.innerHTML=list.slice(start,start+size).map(r=>{const c=clients.find(x=>String(x.id)===String(r.client_id)),d=v181D(r),reply=r.status==='requested'?`<button class="small-btn" onclick="openAdminQuoteReplyV180('${r.id}')">견적 작성</button>`:r.status==='quoted'?`<button class="small-btn" onclick="openAdminQuoteReplyV180('${r.id}')">견적 수정</button>`:'';
- return `<tr><td>${escapeHtmlV8(String(r.created_at||'').slice(0,10))}</td><td>${escapeHtmlV8(c?.name||'-')}</td><td><b>${escapeHtmlV8(r.product_name||'')}</b></td><td>${escapeHtmlV8(`폭 ${d.w||'-'}mm · 길이 ${d.l||'-'}m · ${d.direction||'방향 미기재'} · 점착제 종류 ${d.m||'-'}`)}${d.extra?`<div style="margin-top:5px;color:#64748b;white-space:normal;max-width:380px">요청: ${escapeHtmlV8(d.extra)}</div>`:''}${r.attachment_name?`<div style="margin-top:5px"><button class="small-btn" onclick="openQuoteAttachmentV180('${r.id}')">첨부파일 확인</button></div>`:''} </td><td>${v184QtyLabel(d)}</td><td>${v185QuoteBadge(r)}</td><td><button class="small-btn" onclick="openAdminQuoteReplyV180('${r.id}')">${['requested','quoted'].includes(r.status)?'요청 확인 및 견적 작성':'상세 보기'}</button> ${v185QuoteActions(r,true)}</td></tr>`}).join('')||'<tr><td colspan="7" class="v4-empty">해당하는 견적 요청이 없습니다.</td></tr>';
+ body.innerHTML=list.slice(start,start+size).map(r=>{const c=clients.find(x=>String(x.id)===String(r.client_id)),d=v181D(r),id=escapeHtmlV8(r.id);
+ return `<tr><td><input type="checkbox" class="order-check-v6" data-quote-select="${id}" aria-label="${escapeHtmlV8(r.product_name||'견적')} 선택" ${selectedQuotesV196.has(String(r.id))?'checked':''}></td><td>${escapeHtmlV8(String(r.created_at||'').slice(0,10))}</td><td>${escapeHtmlV8(c?.name||'-')}</td><td><button type="button" class="product-admin-name-v126" onclick="openAdminQuoteReplyV180('${id}')">${escapeHtmlV8(r.product_name||'')}</button></td><td>${escapeHtmlV8(`폭 ${d.w||'-'}mm · 길이 ${d.l||'-'}m · ${d.direction||'방향 미기재'} · 점착제 종류 ${d.m||'-'}`)}${d.extra?`<div style="margin-top:5px;color:#64748b;white-space:normal;max-width:380px">요청: ${escapeHtmlV8(d.extra)}</div>`:''}${r.attachment_name?`<div style="margin-top:5px"><button class="small-btn" onclick="openQuoteAttachmentV180('${r.id}')">첨부파일 확인</button></div>`:''} </td><td>${v184QtyLabel(d)}</td><td>${v185QuoteBadge(r)}</td><td><button class="small-btn" onclick="openAdminQuoteReplyV180('${r.id}')">견적 관리</button></td></tr>`}).join('')||'<tr><td colspan="8" class="v4-empty">해당하는 견적 요청이 없습니다.</td></tr>';
+ syncQuoteSelectionV196();
  renderAdminListPagerV91('v130AdminQuotePagination',list.length,start,size,page,total,'wjAdminQuotePageSizeV131','wjAdminQuotePageV131','renderQuoteRequestsAdminV130','changeQuoteRequestPageV131');
 }
 function openAdminQuoteReplyV180(id){
@@ -6348,14 +6358,6 @@ function renderClientQuoteRequestsV130(){
  body.innerHTML=rows.slice(start,start+size).map(r=>{const d=v181D(r),id=escapeHtmlV8(r.id);return `<tr><td>${escapeHtmlV8(String(r.created_at||'').slice(0,10))}</td><td><button class="product-admin-name-v126" onclick="v181OpenDetail('${id}','client')">${escapeHtmlV8(r.product_name||'')}</button><div class="v180-quote-meta">${escapeHtmlV8([d.w+'mm',d.l+'m',d.m].filter(Boolean).join(' · '))}</div></td><td>${v184QtyLabel(d)}</td><td>${v185QuoteBadge(r)}</td><td>${r.admin_unit_price!=null&&['quoted','approved'].includes(r.status)?v185QuotePriceText(r):'—'}</td><td>${r.status==='quoted'&&r.admin_unit_price!=null?`<button type="button" class="small-btn order-filter-search" onclick="v181AddToCart('${id}')">담기</button>`:'—'}</td><td><div class="v186-actions"><button class="small-btn" onclick="v181OpenDetail('${id}','client')">상세</button><button class="small-btn danger" onclick="v185QuoteAction('${id}','delete')">삭제</button></div></td></tr>`;}).join('')||'<tr><td colspan="7" class="v4-empty">검색 조건에 맞는 견적 요청이 없습니다.</td></tr>';
  const pg=document.getElementById('v130ClientQuotePaginationV139');if(pg)pg.innerHTML=`<div class="pagination-left">총 ${rows.length}건 · 페이지당 ${size}개</div><div class="pagination-right"><button onclick="changeClientQuotePageV139(-1)" ${page<=1?'disabled':''}>이전</button><span>${page} / ${total} 페이지</span><button onclick="changeClientQuotePageV139(1)" ${page>=total?'disabled':''}>다음</button></div>`;
 }
-const v186AdminQuotesPrior=renderQuoteRequestsAdminV130;
-renderQuoteRequestsAdminV130=function(){
- v186AdminQuotesPrior();const body=document.getElementById('v130AdminQuoteRows');if(!body)return;
- for(const row of body.rows){if(row.cells.length!==7)continue;const btn=row.cells[6].querySelector('button');const call=btn?.getAttribute('onclick')||'',id=call.match(/\('([^']+)'\)/)?.[1];if(!id)continue;const r=wjQuoteRequestsV130.find(x=>String(x.id)===id);if(!r)continue;
- row.cells[2].innerHTML=`<button class="product-admin-name-v126" onclick="openAdminQuoteReplyV180('${escapeHtmlV8(id)}')">${escapeHtmlV8(r.product_name||'')}</button>`;
- row.cells[6].innerHTML=`<div class="v186-actions"><button class="small-btn" onclick="openAdminQuoteReplyV180('${escapeHtmlV8(id)}')">견적 관리</button><button class="small-btn danger" onclick="v185QuoteAction('${escapeHtmlV8(id)}','delete')">삭제</button></div>`;
- }
-};
 const v186AdminReplyPrior=openAdminQuoteReplyV180;
 openAdminQuoteReplyV180=function(id){v186AdminReplyPrior(id);const r=wjQuoteRequestsV130.find(x=>String(x.id)===String(id)),footer=document.querySelector('#v180AdminQuoteReplyModal .v180-quote-modal-actions');if(r&&footer)footer.insertAdjacentHTML('afterbegin',v185QuoteActions(r,true));};
 function v186EnableWorkEditing(frame){
@@ -6825,5 +6827,108 @@ async function openDirectWorkPreviewV195(record,editor){
    finally{print.disabled=cancel.disabled=false;}
   };
  }catch(error){status.textContent='미리보기 실패: '+(error.message||error);}
+}
+</script>
+<style>
+#quoteSendDeleteV196{width:auto;padding-inline:12px}
+#quoteSelectionCountV196{font-size:13px;color:#475569}
+#quoteDeletePanelV196{margin:12px 0;border-color:#fecaca}
+#quoteDeletePanelV196 h3{margin:0 0 8px}
+#quoteDeleteItemsV196{max-height:180px;overflow:auto}
+#quoteDeleteResultV196{white-space:pre-line}
+</style>
+<script>
+const selectedQuotesV196=new Set(),removedQuotesV196=new Set();
+let pendingQuoteDeletesV196=[],deletingQuotesV196=false;
+
+function quotePageCheckboxesV196(){
+ return [...document.querySelectorAll('#v130AdminQuoteRows [data-quote-select]')];
+}
+function syncQuoteSelectionV196(){
+ const boxes=quotePageCheckboxesV196(),all=document.getElementById('quoteCheckAllV196');
+ const checked=boxes.filter(box=>box.checked).length;
+ all.disabled=!boxes.length;all.checked=boxes.length>0&&checked===boxes.length;
+ all.indeterminate=checked>0&&checked<boxes.length;
+ document.getElementById('quoteSendDeleteV196').disabled=!selectedQuotesV196.size||deletingQuotesV196;
+ document.getElementById('quoteSelectionCountV196').textContent=selectedQuotesV196.size+'건 선택';
+}
+function toggleQuotePageV196(checked){
+ for(const box of quotePageCheckboxesV196()){
+  box.checked=checked;
+  if(checked)selectedQuotesV196.add(box.dataset.quoteSelect);
+  else selectedQuotesV196.delete(box.dataset.quoteSelect);
+ }
+ syncQuoteSelectionV196();
+}
+document.getElementById('v130AdminQuoteRows').addEventListener('change',event=>{
+ const box=event.target;if(!box.matches('[data-quote-select]'))return;
+ if(box.checked)selectedQuotesV196.add(box.dataset.quoteSelect);
+ else selectedQuotesV196.delete(box.dataset.quoteSelect);
+ syncQuoteSelectionV196();
+});
+
+function resetQuoteDeleteV196(){
+ selectedQuotesV196.clear();removedQuotesV196.clear();pendingQuoteDeletesV196=[];
+ document.getElementById('quoteDeletePanelV196').hidden=true;
+}
+function stageQuoteDeleteV196(){
+ if(currentUser!=='admin'||deletingQuotesV196)return;
+ pendingQuoteDeletesV196=wjQuoteRequestsV130.filter(q=>selectedQuotesV196.has(String(q.id))&&!removedQuotesV196.has(String(q.id)));
+ if(!pendingQuoteDeletesV196.length){alert('삭제할 견적을 선택해 주세요.');return;}
+ document.getElementById('quoteDeleteResultV196').textContent='';
+ renderQuoteDeleteItemsV196();
+ go('adminOrders',document.querySelector('.nav[data-page=adminOrders]'));
+ document.getElementById('quoteDeletePanelV196').hidden=false;
+ document.getElementById('quoteDeleteTitleV196').focus();
+}
+function renderQuoteDeleteItemsV196(){
+ const list=document.getElementById('quoteDeleteItemsV196');
+ list.replaceChildren(...pendingQuoteDeletesV196.map(q=>{
+  const item=document.createElement('li');
+  const client=clients.find(c=>String(c.id)===String(q.client_id));
+  item.textContent=[q.product_name||'견적 요청',client?.name,quoteStatusLabelV130(q.status,q)].filter(Boolean).join(' · ');
+  return item;
+ }));
+ document.getElementById('quoteDeleteConfirmV196').disabled=!pendingQuoteDeletesV196.length;
+}
+function closeQuoteDeleteV196(){
+ if(deletingQuotesV196)return;
+ pendingQuoteDeletesV196=[];
+ document.getElementById('quoteDeletePanelV196').hidden=true;
+ go('adminQuotesV130',document.querySelector('.nav[data-page=adminQuotesV130]'));
+}
+async function confirmQuoteDeleteV196(){
+ if(currentUser!=='admin'||deletingQuotesV196||!pendingQuoteDeletesV196.length)return;
+ if(!supabaseERP||!supabaseSyncReady){alert('서버 연결을 확인해 주세요.');return;}
+ if(!confirm(`선택한 견적 ${pendingQuoteDeletesV196.length}건을 목록에서 삭제하시겠습니까?`))return;
+ const button=document.getElementById('quoteDeleteConfirmV196'),back=document.getElementById('quoteDeleteBackV196'),result=document.getElementById('quoteDeleteResultV196');
+ deletingQuotesV196=true;button.disabled=back.disabled=true;
+ result.textContent='삭제 중…';
+ const failures=[],batch=pendingQuoteDeletesV196.slice();
+ let removed=0;
+ try{
+  for(const q of batch){
+   if(currentUser!=='admin')break;
+   const id=String(q.id);
+   try{
+    const response=await supabaseERP.rpc('wj_remove_quote_v194',{p_id:id});
+    if(response.error)throw response.error;
+    if(!['hidden','deleted'].includes(response.data))throw new Error('서버의 삭제 결과를 확인하지 못했습니다.');
+    if(response.data==='hidden'){
+     window.wjHiddenQuotesV194||=[];
+     if(!window.wjHiddenQuotesV194.some(x=>String(x.id)===id))window.wjHiddenQuotesV194.push(q);
+    }
+    removed++;removedQuotesV196.add(id);selectedQuotesV196.delete(id);
+   }catch(error){failures.push(`${q.product_name||id}: ${error.code==='PGRST202'?'V196 SQL을 적용해 주세요.':error.message||error}`);}
+  }
+  pendingQuoteDeletesV196=batch.filter(q=>!removedQuotesV196.has(String(q.id)));
+  wjQuoteRequestsV130=wjQuoteRequestsV130.filter(q=>!removedQuotesV196.has(String(q.id)));
+  renderQuoteRequestsAdminV130();renderClientQuoteRequestsV130();updateQuoteNavDotV136();
+  result.textContent=`목록에서 ${removed}건을 삭제했습니다.${failures.length?'\n'+failures.join('\n'):''}`;
+  renderQuoteDeleteItemsV196();
+ }finally{
+  deletingQuotesV196=false;back.disabled=false;button.disabled=!pendingQuoteDeletesV196.length;
+  syncQuoteSelectionV196();
+ }
 }
 </script>
