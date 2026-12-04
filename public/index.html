@@ -3353,7 +3353,8 @@ async function showClientOrderDetail(no){
  document.getElementById('modalBody').innerHTML=`<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button type="button" class="btn primary" onclick="generateOrderPDF('${escapeHtmlV8(source.no)}','client')">발주서 PDF 다운로드</button></div><div class="info-list">${source.isUrgent?'<div class="key">주문 구분</div><div><b style="color:#dc2626">긴급 주문</b></div>':''}<div class="key">발주번호</div><div>${escapeHtmlV8(source.no)}</div><div class="key">접수일</div><div>${escapeHtmlV8(formatOrderDateTime(source))}</div><div class="key">공급가액</div><div>${won(detailSupplyTotal)}</div><div class="key">부가세</div><div>${won(detailVatTotal)}</div><div class="key">총 주문금액</div><div><b>${won(Number(source.amount||detailSupplyTotal+detailVatTotal))}</b></div><div class="key">진행 상태</div><div>${v185OrderStatusSummary(source,finalDetails)}</div></div><div style="margin-top:18px"><label style="font-size:11px;font-weight:800">발주 품목 <span style="color:#2563eb">${finalDetails.length}건</span></label><div class="table-wrap" style="margin-top:7px"><table><thead><tr><th>품명 / 규격</th><th>총 박스 수량</th><th>금액 (VAT 별도)</th><th>박스 종류</th><th>도장 표기</th><th>파렛트</th><th>지관</th><th>진행 상태</th><th>출고 예정일</th><th>출고 정보</th></tr></thead><tbody>${rows}</tbody></table></div></div>${renderWjDeliveryInfo(source)}<div style="margin-top:15px"><label style="font-size:11px;font-weight:700">요청 메모</label><div style="white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:11px;margin-top:6px;font-size:12px;line-height:1.7">${escapeHtmlV8(source.clientMemo||'요청 메모가 없습니다.')}</div></div>${historyHtml}`;
  const save=document.getElementById('modalSave');if(save){save.style.display='none';save.onclick=null;}
  const cancel=document.getElementById('modalCancel');if(cancel)cancel.textContent='확인';
- document.getElementById('modalBg').classList.add('show');
+ mountOrderExtrasV194(source.no,false,Number(source.amount)||detailSupplyTotal+detailVatTotal);
+  document.getElementById('modalBg').classList.add('show');
 }
 function renderInventoryRows(){const target=document.getElementById('clientInventoryRows');if(!target)return;target.innerHTML=products.filter(p=>normalizeInventoryPublic(p.inventoryPublic,true)).map(p=>{const ok=p.stock>p.safety;return `<tr><td>${escapeHtmlV8(p.code||'')}</td><td><b>${escapeHtmlV8(p.name||'')}</b></td><td>${escapeHtmlV8(v193Mic(p.spec))}</td><td>${Number(p.stock||0).toLocaleString()}박스</td><td>${badge(ok?'정상':'재고 주의')}</td><td>${ok?'가능':'확인 필요'}</td></tr>`}).join('')||'<tr><td colspan="6" class="v4-empty">공개된 재고가 없습니다.</td></tr>'}
 function renderNotices(){
@@ -4841,6 +4842,7 @@ async function showOrderDetail(no){
   <div style="margin-top:15px"><label style="font-size:11px;font-weight:700">거래처 메모</label><div style="white-space:pre-wrap;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:11px;margin-top:6px;font-size:12px;line-height:1.7">${escapeHtmlV8(source.clientMemo||'거래처 메모가 없습니다.')}</div></div>
   <div style="margin-top:15px"><label style="font-size:11px;font-weight:700">관리자 메모</label><textarea class="memo-v6" id="orderMemoV6" placeholder="주문 관련 관리자 메모를 입력해 주세요.">${escapeHtmlV8(source.adminMemo||'')}</textarea></div>${renderShipmentEditorV171(finalDetails,source.no,source)}${historyHtml}`;
   const save=document.getElementById('modalSave');save.style.display='';save.textContent='관리자 메모 저장';save.onclick=()=>{o.adminMemo=document.getElementById('orderMemoV6').value;saveV7Data();closeModal();renderAdminOrders();renderAdminDashboard();alert('관리자 메모가 저장되었습니다.')};
+  mountOrderExtrasV194(source.no,true,Number(source.amount)||detailSupplyTotal+detailVatTotal);
   document.getElementById('modalBg').classList.add('show');
   finalDetails.forEach((_,i)=>toggleShipmentFieldsV172(i));
 }
@@ -5036,7 +5038,7 @@ function saveQuotePriceDraftV136(id,value){window.wjQuotePriceDraftsV136=window.
 // 입력 포커스가 이동하거나 탭이 바뀌기 직전에도 마지막 값을 초안에 보존합니다.
 document.addEventListener('change',function(e){const el=e.target;if(el&&el.id&&el.id.startsWith('v130QuotePrice_'))saveQuotePriceDraftV136(el.id.slice('v130QuotePrice_'.length),el.value);},true);
 document.addEventListener('focusout',function(e){const el=e.target;if(el&&el.id&&el.id.startsWith('v130QuotePrice_'))saveQuotePriceDraftV136(el.id.slice('v130QuotePrice_'.length),el.value);},true);
-async function loadQuoteRequestsV130(){if(!supabaseERP||!supabaseSyncReady)return;try{let q=supabaseERP.from('quote_requests').select('*').order('created_at',{ascending:false});if(currentUser&&currentUser!=='admin'){const c=quoteCurrentClientV130();if(!c){wjQuoteRequestsV130=[];return}q=q.eq('client_id',String(c.id));}const {data,error}=await q;if(error)throw error;wjQuoteRequestsV130=data||[];updateQuoteNavDotV136();}catch(e){console.warn('견적 요청 조회 실패:',e);wjQuoteRequestsV130=[];updateQuoteNavDotV136();}}
+async function loadQuoteRequestsV130(){if(!supabaseERP||!supabaseSyncReady)return;try{let q=supabaseERP.from('quote_requests').select('*').order('created_at',{ascending:false});if(currentUser&&currentUser!=='admin'){const c=quoteCurrentClientV130();if(!c){wjQuoteRequestsV130=[];return}q=q.eq('client_id',String(c.id));}const {data,error}=await q;if(error)throw error;window.wjHiddenQuotesV194=(data||[]).filter(r=>r.details?.hiddenFromQuoteListV194===true);wjQuoteRequestsV130=(data||[]).filter(r=>r.details?.hiddenFromQuoteListV194!==true);updateQuoteNavDotV136();}catch(e){console.warn('견적 요청 조회 실패:',e);wjQuoteRequestsV130=[];updateQuoteNavDotV136();}}
 async function submitQuoteRequestV130(){
  if(!supabaseERP||!supabaseSyncReady){alert('서버 연결이 완료된 후 다시 시도해 주세요.');return;}
  const c=quoteCurrentClientV130();if(!c){alert('거래처 정보를 확인할 수 없습니다. 다시 로그인해 주세요.');return;}
@@ -5135,12 +5137,14 @@ function v185QuoteActions(r,admin){
 async function v185RefreshQuotes(){await loadQuoteRequestsV130();renderQuoteRequestsAdminV130();renderClientQuoteRequestsV130();}
 async function v185QuoteAction(id,action){
  let reason='';if(action==='reject'){const value=prompt('견적 불가 사유를 입력해 주세요.');if(value===null)return;reason=value.trim();if(!reason){alert('거래처에 전달할 사유를 입력해 주세요.');return;}}
- const label=action==='delete'?'견적을 삭제하시겠습니까? 연결된 주문이 있는 견적은 삭제할 수 없습니다.':action==='cancel'?'견적 요청을 취소하시겠습니까?':'견적 불가로 회신하시겠습니까?';
+ const label=action==='delete'?'견적을 목록에서 삭제하시겠습니까? 연결된 주문은 유지됩니다.':action==='cancel'?'견적 요청을 취소하시겠습니까?':'견적 불가로 회신하시겠습니까?';
  if(!confirm(label))return;
  try{const result=action==='delete'
-  ?await supabaseERP.rpc('wj_delete_quote_v193',{p_id:String(id)})
-  :await supabaseERP.rpc('wj_quote_action_v185',{p_id:String(id),p_action:action,p_reason:reason});if(result.error)throw result.error;document.getElementById('v181DetailModal')?.remove();document.getElementById('v180AdminQuoteReplyModal')?.remove();await v185RefreshQuotes();}
- catch(e){alert('견적 처리 실패: '+(e.message||e)+'\nV185 SQL 적용 여부를 확인해 주세요.');}
+  ?await supabaseERP.rpc('wj_remove_quote_v194',{p_id:String(id)})
+  :await supabaseERP.rpc('wj_quote_action_v185',{p_id:String(id),p_action:action,p_reason:reason});if(result.error)throw result.error;document.getElementById('v181DetailModal')?.remove();document.getElementById('v180AdminQuoteReplyModal')?.remove();if(action==='delete'){wjQuoteRequestsV130=wjQuoteRequestsV130.filter(r=>String(r.id)!==String(id));renderQuoteRequestsAdminV130();renderClientQuoteRequestsV130();}
+  await v185RefreshQuotes();
+  if(action==='delete')alert(result.data==='hidden'?'견적을 목록에서 삭제했습니다. 연결된 주문은 유지됩니다.':'견적을 삭제했습니다.');}
+ catch(e){alert('견적 처리 실패: '+(e.message||e)+(e.code==='PGRST202'?'\nV194 SQL 적용 여부를 확인해 주세요.':''));}
 }
 
 function renderAll(){if(supabaseERP&&supabaseSyncReady)loadQuoteRequestsV130().then(()=>{renderClientQuoteRequestsV130();const a=document.activeElement;if(!(a&&a.id&&a.id.startsWith('v130QuotePrice_')))renderQuoteRequestsAdminV130()});renderCategories();renderProducts();renderHome();renderClientOrders();renderInventoryRows();renderNotices();renderAdminDashboard();renderAdminOrders();renderClients();renderAdminProducts();renderPriceClients();renderPriceManagement();renderAdminInventory();renderAdminStats();updateCart()}
@@ -6124,7 +6128,7 @@ function v181OpenDetail(id,mode){
 }
 function v181HasPriorPlateFeeCharge(r){
  const key=s=>String(s||'').trim().replace(/\\s+/g,' ').toLocaleLowerCase();
- return (wjQuoteRequestsV130||[]).some(x=>
+ return [...(wjQuoteRequestsV130||[]),...(window.wjHiddenQuotesV194||[])].some(x=>
   String(x.id)!==String(r.id) &&
   String(x.client_id)===String(r.client_id) &&
   String(x.status)==='approved' &&
@@ -6593,3 +6597,81 @@ body {font-size:var(--erp-body-text)}
 <style>
 #adminOrders .bulk-v6 {flex-wrap:wrap}
 </style>
+<style>
+.order-extras-v194{margin-top:20px;padding:16px;border:1px solid #dbe3ed;border-radius:12px;background:#f8fafc}
+.order-extras-v194 h3{margin:0 0 8px;font-size:17px}
+.order-extras-v194 p{margin:8px 0;font-size:13px}
+.order-extras-v194 .extras-rows{display:grid;gap:8px;margin:10px 0}
+.order-extras-v194 .extras-row{display:grid;grid-template-columns:minmax(140px,2fr) minmax(64px,1fr) 68px minmax(92px,1fr) 80px auto;gap:8px;align-items:end;padding:10px;border:1px solid #dbe3ed;border-radius:8px;background:#fff}
+.order-extras-v194 .extras-row label{display:grid;gap:4px;font-size:12px;font-weight:700}
+.order-extras-v194 .extras-row :is(input,select){width:100%;min-width:0;box-sizing:border-box;padding:7px;border:1px solid #cbd5e1;border-radius:6px;background:#fff}
+.order-extras-v194 .extras-note{grid-column:1/-1}
+.order-extras-v194 .extras-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:12px}
+.order-extras-v194 .extras-total{text-align:right;font-weight:700}
+@media(max-width:760px){.order-extras-v194 .extras-row{grid-template-columns:repeat(2,minmax(0,1fr))}.order-extras-v194 .extras-spec{grid-column:1/-1}}
+</style>
+<script>
+async function mountOrderExtrasV194(orderNo,admin,originalTotal){
+ const section=document.createElement('section');
+ section.className='order-extras-v194';section.hidden=!admin;
+ section.innerHTML='<h3>제작 후 추가 정산</h3><p>정산 내용을 불러오는 중입니다.</p>';
+ document.getElementById('modalBody').append(section);
+ const esc=escapeHtmlV8;
+ const totals=amounts=>{
+  const supply=amounts.reduce((a,b)=>a+b,0),vat=Math.round(supply/10);
+  return `추가 공급가 ${won(supply)} · 부가세 ${won(vat)} · 추가 청구액 ${won(supply+vat)}<br>기존 발주 금액 ${won(originalTotal)} · 추가분 포함 합계 ${won(originalTotal+supply+vat)}`;
+ };
+ try{
+  if(!supabaseERP||!supabaseSyncReady)throw new Error('서버 연결을 확인해 주세요.');
+  const response=await supabaseERP.rpc('wj_get_order_extras_v194',{p_no:String(orderNo)});
+  if(response.error)throw response.error;
+  if(!section.isConnected)return;
+  let record=response.data||{lines:[],confirmed:false,revision:0};
+  if(!admin){
+   if(!record.confirmed)return;
+   section.hidden=false;
+   section.innerHTML=`<h3>제작 후 추가 정산</h3><div class="table-wrap"><table><thead><tr><th>규격</th><th>수량</th><th>단가</th><th>공급가</th><th>비고</th></tr></thead><tbody>${record.lines.map(line=>`<tr><td>${esc(line.spec)}</td><td>${line.qty}${esc(line.unit)}</td><td>${won(line.price)}</td><td>${won(line.amount)}</td><td>${esc(line.note)}</td></tr>`).join('')}</tbody></table></div><p class="extras-total">${totals(record.lines.map(line=>Number(line.amount)))}</p>`;
+   return;
+  }
+  section.innerHTML='<h3>제작 후 추가 정산</h3><p class="extras-status" aria-live="polite"></p><div class="extras-rows"></div><p class="extras-total"></p><div class="extras-actions"><button type="button" class="small-btn extras-add">항목 추가</button><button type="button" class="btn light extras-draft">임시저장</button><button type="button" class="btn primary extras-confirm">정산 확정</button></div>';
+  const rows=section.querySelector('.extras-rows'),draft=section.querySelector('.extras-draft'),confirmButton=section.querySelector('.extras-confirm'),status=section.querySelector('.extras-status');
+  const lineInputs=()=>[...rows.children].map(row=>Object.fromEntries([...row.querySelectorAll('[data-field]')].map(el=>[el.dataset.field,el.value.trim()])));
+  const preview=()=>section.querySelector('.extras-total').innerHTML=totals(lineInputs().map(line=>Math.round((Number(line.qty)||0)*(Number(line.price)||0))));
+  const add=line=>{
+   const el=document.createElement('div');el.className='extras-row';
+   el.innerHTML=`<label class="extras-spec">규격<input data-field="spec" maxlength="200" placeholder="예: 50m 인쇄테이프" value="${esc(line.spec||'')}"></label><label>수량<input type="number" min="1" max="9999999" step="1" data-field="qty" value="${esc(line.qty??'')}"></label><label>단위<select data-field="unit"><option>개</option><option ${line.unit==='박스'?'selected':''}>박스</option></select></label><label>단가 (원)<input type="number" min="0" step="0.0001" data-field="price" value="${esc(line.price??'')}"></label><label>공급가<output>0원</output></label><button class="small-btn" type="button">제거</button><label class="extras-note">비고<input data-field="note" maxlength="300" value="${esc(line.note||'')}"></label>`;
+   const update=()=>{el.querySelector('output').textContent=won(Math.round((Number(el.querySelector('[data-field=qty]').value)||0)*(Number(el.querySelector('[data-field=price]').value)||0)));preview();};
+   el.oninput=update;el.querySelector('button').onclick=()=>{el.remove();preview();};
+   rows.append(el);update();
+  };
+  const render=()=>{
+   rows.replaceChildren();
+   record.lines.forEach(add);
+   status.textContent=record.confirmed?'확정된 정산은 거래처 주문 상세에 표시됩니다.':record.revision?'임시저장된 정산입니다.':'제작 후 추가로 청구할 항목을 입력하세요.';
+   draft.hidden=record.confirmed;
+   confirmButton.textContent=record.confirmed?'수정 후 다시 확정':'정산 확정';
+   preview();
+  };
+  section.querySelector('.extras-add').onclick=()=>{if(rows.children.length<100)add({});};
+  const save=async confirmed=>{
+   const lines=lineInputs().filter(line=>line.spec||line.qty||line.price||line.note);
+   if((confirmed&&!lines.length)||lines.some(line=>!line.spec||!/^\d{1,7}$/.test(line.qty)||Number(line.qty)<1||!/^\d{1,9}(\.\d{1,4})?$/.test(line.price))){
+    alert('각 항목의 규격, 수량, 단가를 확인해 주세요.');return;
+   }
+   if(confirmed&&!window.confirm('추가 정산을 확정해 거래처 주문 상세에 표시하시겠습니까?'))return;
+   const controls=[...section.querySelectorAll('input,select,button')];
+   controls.forEach(el=>el.disabled=true);
+   try{
+    const saved=await supabaseERP.rpc('wj_save_order_extras_v194',{p_no:String(orderNo),p_lines:lines,p_confirm:confirmed,p_revision:record.revision});
+    if(saved.error)throw saved.error;
+    record=saved.data;render();
+   }catch(error){alert('추가 정산 저장 실패: '+(error.message||error));}
+   finally{controls.forEach(el=>el.disabled=false);}
+  };
+  draft.onclick=()=>save(false);confirmButton.onclick=()=>save(true);
+  render();
+ }catch(error){
+  if(admin&&section.isConnected)section.querySelector('p').textContent='정산 조회 실패: '+(error.message||error);
+ }
+}
+</script>
