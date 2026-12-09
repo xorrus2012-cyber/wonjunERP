@@ -1223,7 +1223,7 @@ body{font-size:14px}
             <div class="order-filter-actions"><button type="button" class="small-btn order-filter-search" onclick="applyQuoteRequestFiltersV133()">검색</button><button type="button" class="small-btn order-filter-reset" onclick="resetQuoteRequestFiltersV133()">필터 초기화</button></div>
           </div>
         </div>
-        <div class="bulk-v6"><button type="button" id="quoteSendDeleteV196" class="small-btn" disabled onclick="confirmQuoteDeleteV196()">선택 견적 삭제</button><span id="quoteSelectionCountV196" role="status">0건 선택</span></div><p id="quoteDeleteResultV196" role="status" hidden></p>
+        <div class="bulk-v6"><button type="button" id="quoteSendDeleteV196" class="small-btn" disabled onclick="confirmQuoteDeleteV196()">선택 삭제</button><span id="quoteSelectionCountV196" role="status">0건 선택</span></div><p id="quoteDeleteResultV196" role="status" hidden></p>
         <div class="card table-wrap"><table><thead><tr><th><input type="checkbox" id="quoteCheckAllV196" class="order-check-v6" aria-label="현재 페이지 견적 전체 선택" onchange="toggleQuotePageV196(this.checked)" disabled></th><th>요청일</th><th>거래처</th><th>제품명</th><th>제작 요청 내용 / 첨부</th><th>예상 수량</th><th>상태</th><th>관리</th></tr></thead><tbody id="v130AdminQuoteRows"></tbody></table></div><div id="v130AdminQuotePagination" aria-label="견적 요청 목록 페이지 이동"></div>
       </section>
 
@@ -2775,6 +2775,7 @@ async function logout(){
    localStorage.removeItem('wonjun_v7_session');
    currentUser=null;
    resetQuoteDeleteV196();
+   orderExtrasTotalsV198.clear();orderExtrasRequestV198++;
    closeNoticePopupV9(false);shownNoticePopupsV187.clear();
    const id=document.getElementById('loginId');if(id)id.value='';
    const pw=document.getElementById('loginPw');if(pw)pw.value='';
@@ -2796,7 +2797,7 @@ function go(page,btn){
    }else renderProducts();
  } if(page==='account')renderClientAccount(); if(page==='cartPage')renderCartPage();
  if(page==='orders')renderClientOrders();
- if(page==='adminOrders'){renderAdminOrders();renderOrderOptionSettings();loadOrderOptionSettings().then(renderOrderOptionSettings)}
+ if(page==='adminOrders'){renderAdminOrders();refreshOrderExtrasTotalsV198();renderOrderOptionSettings();loadOrderOptionSettings().then(renderOrderOptionSettings)}
  if(page==='adminQuotesV130'){loadQuoteRequestsV130().then(renderQuoteRequestsAdminV130)}
  if(page==='adminClients')renderClients(); if(page==='adminNotices')renderAdminNotices();
  if(page==='adminProducts'){
@@ -3462,12 +3463,13 @@ function renderAdminOrders(){
    const count=groupCounts.get(group)||1,legacy=key.startsWith('legacy:');
    const status=v185ItemStatus(o,it);
    const spec=it.spec||'-',qty=Number(it.qty||0),amount=Number(it.supplyAmount??it.amount??0);
+   const extra=index===0?orderExtrasTotalsV198.get(group)||0:0;
    rowsHtml.push(`<tr class="${o.isUrgent?'urgent-order-row-v174':''}" style="${o.isUrgent?'background:#fff1f2;':''}">
     <td><input class="order-check-v6" type="checkbox" value="${escapeHtmlV8(key)}" ${previouslyChecked.has(key)?'checked':''} ${legacy?'title="이 주문은 주문 단위 삭제가 가능합니다."':''}></td>
     ${first?`<td rowspan="${count}" style="vertical-align:middle;background:#fafcff"><b class="detail-link" onclick="showOrderDetail('${escapeHtmlV8(o.no)}')">${escapeHtmlV8(o.no)}</b></td><td rowspan="${count}" class="v188-align-text" style="vertical-align:middle;background:#fafcff">${escapeHtmlV8(o.client)}</td><td rowspan="${count}" style="vertical-align:middle;background:#fafcff">${formatOrderDateTime(o)}</td>`:''}
     <td>${orderStatusBadgeV54(status)}</td><td class="v187-shipping-cell"><div class="v187-shipping-content">${v185Shipping(o,it)}</div></td>
     <td class="v188-align-text"><b>${escapeHtmlV8(it.name||'-')}</b></td><td>${escapeHtmlV8(spec)}</td><td class="v188-align-number">${qty.toLocaleString()}박스</td>
-    <td>${escapeHtmlV8(formatAdminPackagingOptionV167(it.packagingOptionName||it.packaging_option_name||'-'))}</td><td>${escapeHtmlV8(it.boxType||it.box_type||'기본 박스')}</td><td><b>${escapeHtmlV8(it.boxStamp||it.box_stamp||'미표기')}</b></td><td>${escapeHtmlV8(it.palletType||it.pallet_type||'나무')}</td><td>${escapeHtmlV8(it.coreType||it.core_type||'공용지관')}</td><td class="v188-align-number">${won(amount)}</td>
+    <td>${escapeHtmlV8(formatAdminPackagingOptionV167(it.packagingOptionName||it.packaging_option_name||'-'))}</td><td>${escapeHtmlV8(it.boxType||it.box_type||'기본 박스')}</td><td><b>${escapeHtmlV8(it.boxStamp||it.box_stamp||'미표기')}</b></td><td>${escapeHtmlV8(it.palletType||it.pallet_type||'나무')}</td><td>${escapeHtmlV8(it.coreType||it.core_type||'공용지관')}</td><td class="v188-align-number">${extra>0?`<strong class="order-extra-amount-v198">${won(amount+extra)}</strong><small class="order-extra-amount-v198 order-extra-label-v198">추가 정산 +${won(extra)}</small>`:won(amount)}</td>
     <td class="v151-expected-cell"><button type="button" class="small-btn v152-calendar-trigger" data-ship-key="${escapeHtmlV8(key)}" onclick="openShipDatePickerV153('${escapeHtmlV8(key)}')">▦ ${escapeHtmlV8(String(it.expectedShipDate||'').slice(0,10)||'날짜 선택')}</button></td>
     <td class="v149-issued-date">${formatWorkIssuedDateV149(it.workIssuedAt)}</td>
     ${first?`<td rowspan="${count}" style="vertical-align:middle;text-align:center;background:#fafcff;white-space:nowrap"><button class="small-btn" onclick="showOrderDetail('${escapeHtmlV8(o.no)}')">주문 상세</button></td>`:''}
@@ -6191,7 +6193,7 @@ function renderQuoteRequestsAdminV130(){
  const body=document.getElementById('v130AdminQuoteRows');if(!body)return;const f=window.wjQuoteAppliedFiltersV133||{clients:[],status:'all',from:'',to:''},size=Math.max(1,Number(window.wjAdminQuotePageSizeV131||20)),list=(wjQuoteRequestsV130||[]).filter(r=>{if(removedQuotesV196.has(String(r.id)))return false;const date=String(r.created_at||'').slice(0,10);return(!(f.products||[]).length||(f.products||[]).some(id=>String(id)===String(r.product_id||'')||String(id)===String(r.product_name||'')||products.some(p=>String(p.id)===String(id)&&String(p.name)===String(r.product_name))))&&(f.status==='all'||!f.status||r.status===f.status)&&(!(f.clients||[]).length||f.clients.map(String).includes(String(r.client_id)))&&(!f.from||date>=f.from)&&(!f.to||date<=f.to)});
  const total=Math.max(1,Math.ceil(list.length/size));window.wjAdminQuotePageV131=Math.min(total,Math.max(1,Number(window.wjAdminQuotePageV131||1)));const page=window.wjAdminQuotePageV131,start=(page-1)*size;
  body.innerHTML=list.slice(start,start+size).map(r=>{const c=clients.find(x=>String(x.id)===String(r.client_id)),d=v181D(r),id=escapeHtmlV8(r.id);
- return `<tr><td><input type="checkbox" class="order-check-v6" data-quote-select="${id}" aria-label="${escapeHtmlV8(r.product_name||'견적')} 선택" ${selectedQuotesV196.has(String(r.id))?'checked':''}></td><td>${escapeHtmlV8(String(r.created_at||'').slice(0,10))}</td><td>${escapeHtmlV8(c?.name||'-')}</td><td><button type="button" class="product-admin-name-v126" onclick="openAdminQuoteReplyV180('${id}')">${escapeHtmlV8(r.product_name||'')}</button></td><td>${escapeHtmlV8(`폭 ${d.w||'-'}mm · 길이 ${d.l||'-'}m · ${d.direction||'방향 미기재'} · 점착제 종류 ${d.m||'-'}`)}${d.extra?`<div style="margin-top:5px;color:#64748b;white-space:normal;max-width:380px">요청: ${escapeHtmlV8(d.extra)}</div>`:''}${(r.attachment_name||r.attachment_path)?`<div style="margin-top:5px"><button class="small-btn" onclick="openQuoteAttachmentV180('${r.id}')">첨부파일 확인</button></div>`:''} </td><td>${v184QtyLabel(d)}</td><td>${v185QuoteBadge(r)}</td><td><button class="small-btn" onclick="openAdminQuoteReplyV180('${r.id}')">견적 관리</button> <button type="button" class="small-btn danger" onclick="confirmQuoteDeleteV196('${id}')">삭제</button></td></tr>`}).join('')||'<tr><td colspan="8" class="v4-empty">해당하는 견적 요청이 없습니다.</td></tr>';
+ return `<tr><td><input type="checkbox" class="order-check-v6" data-quote-select="${id}" aria-label="${escapeHtmlV8(r.product_name||'견적')} 선택" ${selectedQuotesV196.has(String(r.id))?'checked':''}></td><td>${escapeHtmlV8(String(r.created_at||'').slice(0,10))}</td><td>${escapeHtmlV8(c?.name||'-')}</td><td><button type="button" class="product-admin-name-v126" onclick="openAdminQuoteReplyV180('${id}')">${escapeHtmlV8(r.product_name||'')}</button></td><td>${escapeHtmlV8(`폭 ${d.w||'-'}mm · 길이 ${d.l||'-'}m · ${d.direction||'방향 미기재'} · 점착제 종류 ${d.m||'-'}`)}${d.extra?`<div style="margin-top:5px;color:#64748b;white-space:normal;max-width:380px">요청: ${escapeHtmlV8(d.extra)}</div>`:''}${(r.attachment_name||r.attachment_path)?`<div style="margin-top:5px"><button class="small-btn" onclick="openQuoteAttachmentV180('${r.id}')">첨부파일 확인</button></div>`:''} </td><td>${v184QtyLabel(d)}</td><td>${v185QuoteBadge(r)}</td><td><button class="small-btn" onclick="openAdminQuoteReplyV180('${r.id}')">견적 관리</button> </td></tr>`}).join('')||'<tr><td colspan="8" class="v4-empty">해당하는 견적 요청이 없습니다.</td></tr>';
  syncQuoteSelectionV196();
  renderAdminListPagerV91('v130AdminQuotePagination',list.length,start,size,page,total,'wjAdminQuotePageSizeV131','wjAdminQuotePageV131','renderQuoteRequestsAdminV130','changeQuoteRequestPageV131');
 }
@@ -6687,6 +6689,11 @@ async function mountOrderExtrasV194(orderNo,admin,originalTotal){
     const saved=await supabaseERP.rpc('wj_save_order_extras_v194',{p_no:String(orderNo),p_lines:lines,p_confirm:confirmed,p_revision:record.revision});
     if(saved.error)throw saved.error;
     record=saved.data;render();
+    if(record.confirmed){
+     orderExtrasRequestV198++;
+     orderExtrasTotalsV198.set(String(orderNo),record.lines.reduce((sum,line)=>sum+Number(line.amount),0));
+     renderAdminOrders();
+    }
    }catch(error){alert('추가 정산 저장 실패: '+(error.message||error));}
    finally{controls.forEach(el=>el.disabled=false);}
   };
@@ -6847,7 +6854,12 @@ async function openDirectWorkPreviewV195(record,editor){
 }
 </script>
 <style>
-#quoteSendDeleteV196{width:auto;padding-inline:12px}
+#adminQuotesV130 .bulk-v6{display:flex;align-items:center;gap:8px;margin:12px 0}
+#quoteSendDeleteV196{box-sizing:border-box;width:104px;min-width:104px;height:32px;padding:0 8px;border-color:#fecaca;color:#b91c1c;font-weight:700}
+#quoteSendDeleteV196:disabled{opacity:.48}
+#adminOrders .table-wrap table.admin-order-aligned-table .v188-align-number{text-align:center!important}
+#adminOrders .order-extra-amount-v198{color:#b91c1c}
+#adminOrders .order-extra-label-v198{display:block;margin-top:3px;font-size:11px;font-weight:600}
 #quoteSelectionCountV196{font-size:13px;color:#475569}
 #quoteDeleteResultV196{white-space:pre-line}
 </style>
@@ -6919,5 +6931,22 @@ async function confirmQuoteDeleteV196(singleId){
   deletingQuotesV196=false;
   syncQuoteSelectionV196();
  }
+}
+</script>
+
+<script>
+const orderExtrasTotalsV198=new Map();
+let orderExtrasRequestV198=0;
+async function refreshOrderExtrasTotalsV198(){
+ if(currentUser!=='admin'||!supabaseERP||!supabaseSyncReady)return;
+ const request=++orderExtrasRequestV198;
+ try{
+  const {data,error}=await supabaseERP.rpc('wj_admin_order_extra_totals_v198');
+  if(error)throw error;
+  if(request!==orderExtrasRequestV198||currentUser!=='admin')return;
+  orderExtrasTotalsV198.clear();
+  for(const row of data||[])orderExtrasTotalsV198.set(String(row.order_no),Number(row.supply));
+  renderAdminOrders();
+ }catch(error){console.warn('추가 정산 금액 조회 실패',error);}
 }
 </script>
