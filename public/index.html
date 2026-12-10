@@ -3067,6 +3067,23 @@ async function checkout(selectedOnly=false){
  const names=items.map(x=>x.p.name);
  const delivery=await openDeliveryInfoModal(cl);
  if(!delivery)return;
+ const customEntries=entries.filter(item=>item.customQuote);
+ if(customEntries.length){
+  try{
+   const ids=[...new Set(customEntries.map(item=>String(item.quoteRequestId)))];
+   const {data,error}=await supabaseERP.from('quote_requests').select('id,status,admin_unit_price,details').in('id',ids).eq('client_id',String(cl.id));
+   if(error)throw error;
+   const latest=new Map((data||[]).map(q=>[String(q.id),q]));
+   if(customEntries.some(item=>{
+    const q=latest.get(String(item.quoteRequestId));
+    return !v197QuoteCanOrder(q)||q.details?.hiddenFromQuoteListV194===true||
+     Number(q.details?.quoteRevision||0)!==Number(item.quoteRevision||0)||v185BoxPrice(q)!==Number(item.customUnitPrice);
+   })){
+    alert('장바구니에 담은 견적 조건이 변경되었습니다. 해당 품목을 삭제하고 견적 요청 현황에서 최신 견적을 다시 담아 주세요.');return;
+   }
+  }catch(error){alert('최신 견적을 확인하지 못했습니다. '+(error.message||error));return;}
+ }
+
  if(!confirm(`${selectedOnly?'선택 품목':'전체 품목'} ${items.length}개 · ${count.toLocaleString()}박스 / ${won(total)}\n배송 방법: ${delivery.deliveryMethod}\n배송지: ${delivery.deliveryAddress}\n발주를 접수하시겠습니까?`))return;
  try{
    /* 품명만 저장하지 않고, 같은 제품이라도 옵션이 다른 각 장바구니 행을 통째로 저장합니다.
@@ -3599,7 +3616,7 @@ async function issueWorkInstructionV148(keys,onPreviewOpen,reprint=false){
      const imagePath=orderImage?.production_image_path||ps.default_image_path||'';
      let imageUrl=imagePath?await getWJPrivateImageUrlV155(imagePath):'';
      if(!imageUrl&&customItem&&/\.(png|jpe?g|webp)$/i.test(custom.attachmentPath||'')){
-      const attachment=await supabaseERP.storage.from('wj-quote-files').createSignedUrl(custom.attachmentPath,300);
+      const attachment=await supabaseERP.storage.from(quoteAttachmentBucketV199(custom.attachmentPath)).createSignedUrl(custom.attachmentPath,300);
       imageUrl=attachment.data?.signedUrl||'';
      }
      const width=String(custom.width||it.width||it.productWidth||parseWJProductSpec(spec).width||spec.match(/(\d+(?:\.\d+)?)\s*mm\b/i)?.[1]||'').trim();
@@ -5143,7 +5160,14 @@ function v185PriceBasisChanged(){
 function quoteStatusLabelV130(status,record){
  return ({requested:'견적 요청 · 검토 대기',quoted:'견적 회신 완료 · 주문 가능',approved:'발주 완료',rejected:record?.details?.rejectionSide==='admin'?'견적 불가':'견적 진행 안 함',cancelled:'견적 취소'})[status]||status||'확인 필요';
 }
-function v185QuoteBadge(r){const cls=r.status==='rejected'||r.status==='cancelled'?'s-red':r.status==='quoted'?'s-blue':r.status==='approved'?'s-gray':'s-orange';return `<span class="status order-status-v54 ${cls}">${escapeHtmlV8(quoteStatusLabelV130(r.status,r))}</span>${r.details?.rejectionReason?`<div style="font-size:11px;color:#b91c1c;margin-top:5px">${escapeHtmlV8(r.details.rejectionReason)}</div>`:''}`;}
+function v199QuoteRevisionBadge(r){
+ const revised=r.details?.quoteRevisedAt;
+ if(!revised)return '';
+ const date=new Date(revised);
+ const formatted=Number.isNaN(date.getTime())?'':date.toLocaleString('ko-KR',{timeZone:'Asia/Seoul'});
+ return `<span class="quote-revised-v199">견적 수정됨${formatted?' · '+escapeHtmlV8(formatted):''}</span>`;
+}
+function v185QuoteBadge(r){const cls=r.status==='rejected'||r.status==='cancelled'?'s-red':r.status==='quoted'?'s-blue':r.status==='approved'?'s-gray':'s-orange';return `<span class="status order-status-v54 ${cls}">${escapeHtmlV8(quoteStatusLabelV130(r.status,r))}</span>${v199QuoteRevisionBadge(r)}${r.details?.rejectionReason?`<div style="font-size:11px;color:#b91c1c;margin-top:5px">${escapeHtmlV8(r.details.rejectionReason)}</div>`:''}`;}
 function v185QuoteActions(r,admin){
  const open=['requested','quoted'].includes(r.status),id=escapeHtmlV8(r.id);
  return `${open?`<button class="small-btn" onclick="v185QuoteAction('${id}','${admin?'reject':'cancel'}')">${admin?'견적 불가':'견적 취소'}</button>`:''}${r.status!=='approved'?` <button class="small-btn" style="color:#b91c1c" onclick="v185QuoteAction('${id}','delete')">삭제</button>`:''}`;
@@ -5951,9 +5975,12 @@ async function submitQuoteRequestV180(){
  }catch(e){console.error(e);alert('견적 요청 등록에 실패했습니다.\n'+(e?.message||e));}
  finally{if(btn){btn.disabled=false;btn.textContent='견적 요청하기';}}
 }
+function quoteAttachmentBucketV199(path){
+ return String(path||'').split('/')[1]?.startsWith('v199-')?'wj-quote-files-v199':'wj-quote-files';
+}
 async function openQuoteAttachmentV180(id){
  const r=wjQuoteRequestsV130.find(x=>String(x.id)===String(id));if(!r?.attachment_path){alert('첨부파일이 없습니다.');return;}
- const {data,error}=await supabaseERP.storage.from('wj-quote-files').createSignedUrl(r.attachment_path,300);
+ const {data,error}=await supabaseERP.storage.from(quoteAttachmentBucketV199(r.attachment_path)).createSignedUrl(r.attachment_path,300);
  if(error||!data?.signedUrl){alert('첨부파일을 열 수 없습니다. '+(error?.message||''));return;}
  window.open(data.signedUrl,'_blank','noopener');
 }
@@ -5981,7 +6008,7 @@ function openAdminQuoteReplyV180(id){
  document.body.appendChild(root);
 }
 async function saveAdminQuoteReplyV180(id){
- const r=wjQuoteRequestsV130.find(x=>String(x.id)===String(id));if(!r||!['requested','quoted'].includes(r.status))return;
+ const r=wjQuoteRequestsV130.find(x=>String(x.id)===String(id));if(!r||!['requested','quoted','approved'].includes(r.status))return;
  const value=id=>document.getElementById(id).value.trim();
  const pieceRaw=value('v193PiecePrice'),piece=Number(pieceRaw),pack=Number(value('v185QuotePackQty'));
  const moq=Number(value('v180AdminMOQ')),plate=Number(value('v180AdminPlateFee')),lead=value('v180AdminLeadTime'),note=value('v180AdminQuoteNote');
@@ -5991,9 +6018,9 @@ async function saveAdminQuoteReplyV180(id){
  }
  const btn=document.querySelector('#v180AdminQuoteReplyModal .btn.primary');if(btn)btn.disabled=true;
  try{
-  const result=await supabaseERP.rpc('wj_reply_quote_v193',{p_id:String(id),p_piece:piece,p_pack:pack,p_basis:basis,p_reference:ref,p_moq:moq,p_plate:plate,p_lead:lead,p_note:note});if(result.error)throw result.error;
+  const result=await supabaseERP.rpc('wj_reply_quote_v199',{p_id:String(id),p_revision:Number(r.details?.quoteRevision||0),p_piece:piece,p_pack:pack,p_basis:basis,p_reference:ref,p_moq:moq,p_plate:plate,p_lead:lead,p_note:note});if(result.error)throw result.error;
   document.getElementById('v180AdminQuoteReplyModal')?.remove();await v185RefreshQuotes();
- }catch(e){alert('견적 저장 실패: '+(e.message||e)+'\nV193 SQL 적용 여부를 확인해 주세요.');}finally{if(btn)btn.disabled=false;}
+ }catch(e){alert('견적 저장 실패: '+(e.message||e)+'\nV199 SQL 적용 여부를 확인해 주세요.');}finally{if(btn)btn.disabled=false;}
 }
 
 function renderQuoteRequestsAdminV130(){
@@ -6070,7 +6097,7 @@ function openQuoteRequestModalV134(){
   <div class="v181-field full"><label>제품명 <b style="color:#dc2626">*</b></label><input id="v181Name" placeholder="예: 인쇄테이프" required></div>
   <div class="v181-field"><label>예상 주문 수량 (박스)</label><select id="v184QtyMode" onchange="document.getElementById('v181Qty').classList.toggle('hidden',this.value!=='custom')"><option value="minimum">최소수량 주문</option><option value="custom">직접 입력</option></select><input class="hidden" id="v181Qty" style="margin-top:8px" type="text" placeholder="예: 100박스, 100~200박스"></div>
   <div class="v181-field"><label>폭 (mm) <b style="color:#dc2626">*</b></label><input id="v181Width" placeholder="예: 48" required></div>
-  <div class="v181-field"><label for="v181Length">낱개 길이 (m) <b style="color:#dc2626">*</b></label><input id="v181Length" type="number" step="0.01" min="0.01" placeholder="예: 80" required></div><div class="v181-field"><label for="v193RequestedPack">희망 박스당 입수량 (개)</label><input id="v193RequestedPack" type="number" min="1" step="1" placeholder="예: 36"></div>
+  <div class="v181-field"><label for="v181Length">낱개 길이 (m) <b style="color:#dc2626">*</b></label><input id="v181Length" type="number" step="0.01" min="0.01" placeholder="예: 80" required></div><div class="v181-field"><label for="v193RequestedPack">희망 박스당 입수량 (개)</label><input id="v193RequestedPack" type="number" min="1" step="1" placeholder="예: 36"><label class="quote-pack-delegate-v199"><input id="v199DelegatePack" type="checkbox" onchange="document.getElementById('v193RequestedPack').disabled=this.checked"> 공급자에게 맡김</label></div>
   <div class="v181-field"><label>인쇄 방향 <b style="color:#dc2626">*</b></label><select id="v181Direction" required><option value="">선택해 주세요</option><option value="정방향">정방향</option><option value="역방향">역방향</option></select></div>
   <div class="v181-field"><label>점착제 종류 <b style="color:#dc2626">*</b></label><select id="v181Material" required onchange="v181ToggleCustomMaterial(this.value)"><option value="">선택해 주세요</option><option value="러버">러버</option><option value="아크릴">아크릴</option><option value="__custom__">직접 입력</option></select><input id="v181CustomMaterial" class="hidden" style="width:100%;margin-top:8px;padding:10px;border:1px solid #cbd5e1;border-radius:8px" placeholder="점착제 종류을 입력해 주세요" aria-label="직접 입력 점착제 종류"></div>
   <div class="v181-field full"><label>추가 요청사항 (선택)</label><textarea id="v181Extra" rows="3" placeholder="인쇄 내용, 색상 등 추가 요청사항"></textarea></div>
@@ -6095,7 +6122,8 @@ async function submitQuoteRequestV181(){
  const name=v('v181Name'),width=v('v181Width'),length=v('v181Length'),direction=v('v181Direction'),materialChoice=v('v181Material'),material=materialChoice==='__custom__'?v('v181CustomMaterial'):materialChoice,qtyRaw=v('v184QtyMode')==='custom'?v('v181Qty'):'',extra=v('v181Extra');
  const qty=qtyRaw?Number((qtyRaw.replace(/,/g,'').match(/\d+/)||[])[0])||null:null,file=document.getElementById('v181File')?.files?.[0]||null;
  if(!name||!width||!length||!direction||!materialChoice||!material){alert('제품명, 폭, 길이, 인쇄 방향, 점착제 종류은 필수 입력입니다.');return}
- const packRaw=v('v193RequestedPack'),pack=packRaw?Number(packRaw):null;
+ const delegatePack=Boolean(document.getElementById('v199DelegatePack')?.checked);
+ const packRaw=delegatePack?'':v('v193RequestedPack'),pack=packRaw?Number(packRaw):null;
  if(!(Number(length)>0)||!Number.isFinite(Number(length))||(pack!==null&&(!Number.isInteger(pack)||pack<1))){alert('낱개 길이와 박스당 입수량을 확인해 주세요.');return;}
  if(v('v184QtyMode')==='custom'&&!qtyRaw){alert('예상 주문 수량을 입력해 주세요.');return}
  if(file&&file.size>25*1024*1024){alert('첨부파일은 25MB 이하만 등록할 수 있습니다.');return}
@@ -6103,20 +6131,20 @@ async function submitQuoteRequestV181(){
  if(btn){btn.disabled=true;btn.textContent='요청 등록 중...'}
  try{
   const spec=`폭 ${width}mm × 길이 ${length}m · 점착제 종류 ${material}`;
-  const payload={client_id:String(c.id),product_id:null,request_type:'nonstandard',product_name:name,product_spec:spec,product_kind:material,desired_pack_qty:pack,order_qty:qty||1,details:{width,length,direction,material,requestedPackQty:pack,expectedQuantity:qty,expectedQuantityText:qtyRaw,quantityMode:v('v184QtyMode'),extraNote:extra},status:'requested'};
+  const payload={client_id:String(c.id),product_id:null,request_type:'nonstandard',product_name:name,product_spec:spec,product_kind:material,desired_pack_qty:pack,order_qty:qty||1,details:{width,length,direction,material,requestedPackQty:pack,requestedPackMode:delegatePack?'supplier':pack!==null?'specified':null,expectedQuantity:qty,expectedQuantityText:qtyRaw,quantityMode:v('v184QtyMode'),extraNote:extra},status:'requested'};
   if(file){
    payload.id=crypto.randomUUID();
    const safe=file.name.replace(/[^a-zA-Z0-9._-]/g,'_').slice(-100)||'attachment';
-   const path=`${c.id}/${payload.id}/${safe}`;
-   const {error}=await supabaseERP.storage.from('wj-quote-files').upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});
-   if(error)throw new Error('첨부파일을 저장하지 못했습니다. '+error.message);
+   const path=`${c.id}/v199-${payload.id}/${safe}`;
+   const {error}=await supabaseERP.storage.from(quoteAttachmentBucketV199(path)).upload(path,file,{upsert:false,contentType:file.type||'application/octet-stream'});
+   if(error)throw new Error(/row.level security|unauthorized/i.test(error.message)?'첨부파일 저장 권한을 확인해 주세요. 관리자에게 V199 SQL 적용과 계정의 거래처 연결을 요청해 주세요.':'첨부파일을 저장하지 못했습니다. '+error.message);
    payload.attachment_path=path;
    payload.attachment_name=file.name;
   }
   const ins=await supabaseERP.from('quote_requests').insert(payload).select('id').single();
   if(ins.error){
    if(payload.attachment_path&&/^(22|23|42)/.test(ins.error.code||'')){
-    try{await supabaseERP.storage.from('wj-quote-files').remove([payload.attachment_path]);}catch(error){console.warn('첨부 정리 실패',error);}
+    try{await supabaseERP.storage.from(quoteAttachmentBucketV199(payload.attachment_path)).remove([payload.attachment_path]);}catch(error){console.warn('첨부 정리 실패',error);}
    }
    throw ins.error;
   }
@@ -6124,6 +6152,10 @@ async function submitQuoteRequestV181(){
   closeQuoteRequestModalV134();await loadQuoteRequestsV130();renderClientQuoteRequestsV130();
  }catch(e){alert('견적 요청 등록 실패: '+(e.message||e))}
  finally{if(btn){btn.disabled=false;btn.textContent='견적 요청하기'}}
+}
+function v199QuotePackDisplay(r,d){
+ const delegated=r.details?.requestedPackMode==='supplier';
+ return d.pack?escapeHtmlV8(d.pack)+'개'+(delegated?' · 공급자 지정':''):(delegated?'공급자에게 맡김':'미기재');
 }
 function v181D(r){const d=r.details||{};return {w:d.width||'',l:d.length||'',direction:d.direction||d.printDirection||'',m:d.material||r.product_kind||'',pack:d.quotePackQty||d.requestedPackQty||r.desired_pack_qty||'',q:d.expectedQuantity||'',qText:d.expectedQuantityText||'',qMode:d.quantityMode||'',extra:d.extraNote||''}}
 function v197QuoteCanOrder(r){return r&&['quoted','approved'].includes(r.status)&&r.admin_unit_price!=null&&Number.isFinite(v185BoxPrice(r));}
@@ -6146,14 +6178,14 @@ function v181OpenDetail(id,mode){
  <div class="v181-detail-row"><div class="v181-detail-key">제품명</div><div class="v181-detail-value">${escapeHtmlV8(r.product_name||'-')}</div></div>
  <div class="v181-detail-row"><div class="v181-detail-key">폭</div><div class="v181-detail-value">${escapeHtmlV8(d.w||'-')} mm</div></div>
  <div class="v181-detail-row"><div class="v181-detail-key">길이</div><div class="v181-detail-value">${escapeHtmlV8(d.l||'-')} m</div></div>
- <div class="v181-detail-row"><div class="v181-detail-key">박스당 입수량</div><div class="v181-detail-value">${d.pack?escapeHtmlV8(d.pack)+'개':'미기재'}</div></div>
+ <div class="v181-detail-row"><div class="v181-detail-key">박스당 입수량</div><div class="v181-detail-value">${v199QuotePackDisplay(r,d)}</div></div>
  <div class="v181-detail-row"><div class="v181-detail-key">인쇄 방향</div><div class="v181-detail-value">${escapeHtmlV8(d.direction||'-')}</div></div>
  <div class="v181-detail-row"><div class="v181-detail-key">점착제 종류</div><div class="v181-detail-value">${escapeHtmlV8(d.m||'-')}</div></div>
  <div class="v181-detail-row"><div class="v181-detail-key">예상 주문 수량</div><div class="v181-detail-value">${v184QtyLabel(d)}</div></div>
  <div class="v181-detail-row"><div class="v181-detail-key">추가 요청사항</div><div class="v181-detail-value">${escapeHtmlV8(d.extra||'-')}</div></div>
  <div class="v181-detail-row"><div class="v181-detail-key">첨부파일</div><div class="v181-detail-value">${(r.attachment_name||r.attachment_path)?`<button class="small-btn" onclick="v181OpenFile('${r.id}')">${escapeHtmlV8(r.attachment_name||r.attachment_path.split('/').pop())} 열기</button>`:'없음'}</div></div>
  <div class="v181-detail-row"><div class="v181-detail-key">요청일</div><div class="v181-detail-value">${escapeHtmlV8(String(r.created_at||'').replace('T',' ').slice(0,16))}</div></div>
- <div class="v181-detail-row"><div class="v181-detail-key">상태</div><div class="v181-detail-value">${escapeHtmlV8(quoteStatusLabelV130(r.status,r))}</div></div></div>${quote}${buy}
+ <div class="v181-detail-row"><div class="v181-detail-key">상태</div><div class="v181-detail-value">${v185QuoteBadge(r)}</div></div></div>${quote}${buy}
  <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px">${v185QuoteActions(r,mode==='admin')}${mode==='admin'&&['requested','quoted'].includes(r.status)?`<button class="btn primary" onclick="document.getElementById('v181DetailModal')?.remove();openAdminQuoteReplyV180('${r.id}')">견적 ${r.status==='quoted'?'수정':'작성'}</button>`:''}<button class="btn light" onclick="document.getElementById('v181DetailModal')?.remove()">닫기</button></div></div>`;
  document.body.appendChild(root);
 }
@@ -6174,7 +6206,7 @@ async function v181AddToCart(id){
  if(cartItems.some(x=>x.customQuote&&String(x.quoteRequestId)===String(id))){alert('이미 장바구니에 담긴 견적입니다. 장바구니에서 수량을 변경해 주세요.');go('cartPage');return;}
  const min=v181Min(r),d=v181D(r),qty=Math.floor(Number(document.getElementById('v181BoxQty_'+id)?.value||Math.max(min,Number(d.q)||1)));
  if(!Number.isFinite(qty)||qty<min){alert(`MOQ ${min.toLocaleString()}박스 이상 입력해 주세요.`);return}
- const productId='wjquote-'+r.id,priorPlateCharged=v181HasPriorPlateFeeCharge(r),plateFee=priorPlateCharged?0:Number(r.admin_plate_fee||0),item={key:'wjquote-cart-'+r.id+'-'+Date.now(),productId,customQuote:true,quoteRequestId:String(r.id),customName:r.product_name,customSpec:`${d.w}mm × ${d.l}m · ${d.m}${d.pack?` · ${d.pack}개/박스`:''}`,customProduction:{width:d.w,length:d.l,pack:d.pack,material:d.m,direction:d.direction,attachmentPath:r.attachment_path||''},customUnitPrice:v185BoxPrice(r),customPriceBasis:r.details?.priceBasis||'box',customRawUnitPrice:Number(r.admin_unit_price||0),customPlateFee:plateFee,qty,moq:min,packagingOptionName:'비규격 제작',boxType:'기본 박스',boxStamp:'',palletType:'나무',coreType:'공용지관'};
+ const productId='wjquote-'+r.id,priorPlateCharged=v181HasPriorPlateFeeCharge(r),plateFee=priorPlateCharged?0:Number(r.admin_plate_fee||0),item={key:'wjquote-cart-'+r.id+'-'+Date.now(),productId,customQuote:true,quoteRequestId:String(r.id),quoteRevision:Number(r.details?.quoteRevision||0),customName:r.product_name,customSpec:`${d.w}mm × ${d.l}m · ${d.m}${d.pack?` · ${d.pack}개/박스`:''}`,customProduction:{width:d.w,length:d.l,pack:d.pack,material:d.m,direction:d.direction,attachmentPath:r.attachment_path||''},customUnitPrice:v185BoxPrice(r),customPriceBasis:r.details?.priceBasis||'box',customRawUnitPrice:Number(r.admin_unit_price||0),customPlateFee:plateFee,qty,moq:min,packagingOptionName:'비규격 제작',boxType:'기본 박스',boxStamp:'',palletType:'나무',coreType:'공용지관'};
  v181EnsureProduct(item);document.getElementById('v181DetailModal')?.remove();
  if(!openAddCartOptionModal(productId,qty))return;
  const input=document.getElementById('addCartQty');input.min=min;
@@ -6198,7 +6230,7 @@ function renderQuoteRequestsAdminV130(){
  renderAdminListPagerV91('v130AdminQuotePagination',list.length,start,size,page,total,'wjAdminQuotePageSizeV131','wjAdminQuotePageV131','renderQuoteRequestsAdminV130','changeQuoteRequestPageV131');
 }
 function openAdminQuoteReplyV180(id){
- const r=wjQuoteRequestsV130.find(x=>String(x.id)===String(id));if(!r)return;if(!['requested','quoted'].includes(r.status))return v181OpenDetail(id,'admin');
+ const r=wjQuoteRequestsV130.find(x=>String(x.id)===String(id));if(!r)return;if(!['requested','quoted','approved'].includes(r.status))return v181OpenDetail(id,'admin');
  document.getElementById('v181DetailModal')?.remove();
  document.getElementById('v180AdminQuoteReplyModal')?.remove();
  const d=v181D(r),c=clients.find(x=>String(x.id)===String(r.client_id));
@@ -6210,7 +6242,7 @@ function openAdminQuoteReplyV180(id){
    <div class="v181-detail-row"><div class="v181-detail-key">제품명</div><div class="v181-detail-value">${escapeHtmlV8(r.product_name||'-')}</div></div>
    <div class="v181-detail-row"><div class="v181-detail-key">폭</div><div class="v181-detail-value">${escapeHtmlV8(d.w||'-')} mm</div></div>
    <div class="v181-detail-row"><div class="v181-detail-key">길이</div><div class="v181-detail-value">${escapeHtmlV8(d.l||'-')} m</div></div>
-   <div class="v181-detail-row"><div class="v181-detail-key">박스당 입수량</div><div class="v181-detail-value">${d.pack?escapeHtmlV8(d.pack)+'개':'미기재'}</div></div>
+   <div class="v181-detail-row"><div class="v181-detail-key">박스당 입수량</div><div class="v181-detail-value">${v199QuotePackDisplay(r,d)}</div></div>
    <div class="v181-detail-row"><div class="v181-detail-key">인쇄 방향</div><div class="v181-detail-value">${escapeHtmlV8(d.direction||'-')}</div></div>
    <div class="v181-detail-row"><div class="v181-detail-key">점착제 종류</div><div class="v181-detail-value">${escapeHtmlV8(d.m||'-')}</div></div>
    <div class="v181-detail-row"><div class="v181-detail-key">예상 주문 수량</div><div class="v181-detail-value">${v184QtyLabel(d)}</div></div>
@@ -6230,7 +6262,7 @@ function openAdminQuoteReplyV180(id){
     <div class="full"><label>추가 안내</label><textarea id="v180AdminQuoteNote" placeholder="견적 조건 및 유의사항">${escapeHtmlV8(r.admin_quote||'')}</textarea></div>
    </div>
   </div>
-  <div class="v180-quote-modal-actions"><button class="btn light" onclick="document.getElementById('v180AdminQuoteReplyModal')?.remove()">닫기</button><button class="btn primary" onclick="saveAdminQuoteReplyV180('${r.id}')">${r.status==='quoted'?'견적 수정 저장':'견적 회신하기'}</button></div>
+  <div class="v180-quote-modal-actions"><button class="btn light" onclick="document.getElementById('v180AdminQuoteReplyModal')?.remove()">닫기</button><button class="btn primary" onclick="saveAdminQuoteReplyV180('${r.id}')">${r.status==='requested'?'견적 회신하기':'견적 수정 저장'}</button></div>
  </div>`;
  document.body.appendChild(root);v185PriceBasisChanged();
 }
@@ -6950,3 +6982,9 @@ async function refreshOrderExtrasTotalsV198(){
  }catch(error){console.warn('추가 정산 금액 조회 실패',error);}
 }
 </script>
+
+<style>
+.quote-revised-v199{display:inline-block;margin-left:5px;padding:3px 7px;border-radius:5px;background:#fff0d4;color:#854d0e;font-weight:800;font-size:11px;white-space:normal}
+.v181-field .quote-pack-delegate-v199{display:flex;align-items:center;gap:7px;margin-top:7px;font-weight:600}
+.v181-field .quote-pack-delegate-v199 input{width:auto;margin:0;accent-color:#2563eb}
+</style>
